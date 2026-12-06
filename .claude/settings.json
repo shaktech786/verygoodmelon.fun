@@ -6,7 +6,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd /Users/xsxb397/projects/personal/verygoodmelon.fun && npx tsc --noEmit 2>&1 | tail -10"
+            "command": "$HOME/projects/personal/.claude/hooks/typecheck-edited.sh",
+            "timeout": 90
           }
         ]
       }
