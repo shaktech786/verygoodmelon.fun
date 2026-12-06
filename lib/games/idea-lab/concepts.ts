@@ -6,6 +6,9 @@ export interface Concept {
   isBase?: boolean
   /** This player's place among the players who reached the idea in its season: 1 was the first to find it. */
   found?: number
+  /** What kind of idea it is and how it sits, once the shared lab has sorted it. Typed in ./traits. */
+  family?: 'feeling' | 'bond' | 'character' | 'force' | 'insight'
+  weight?: 'light' | 'bittersweet' | 'heavy'
 }
 
 export interface Combination {

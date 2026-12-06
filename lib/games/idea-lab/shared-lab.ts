@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { noteDatabaseUnavailable } from '@/lib/supabase/unavailable'
+import { asTraits, type Traits } from './traits'
 
 /**
  * The lab every player shares: one answer per pair of ideas, and a count of how many players have
@@ -111,4 +112,39 @@ export async function countIdeaFind(key: string, name: string): Promise<number |
     p_season: FIND_SEASON,
   })
   return typeof place === 'number' && Number.isInteger(place) && place > 0 ? place : null
+}
+
+interface TraitsRow {
+  idea_key: string
+  family: string
+  weight: string
+}
+
+function asTraitsMap(data: unknown): Map<string, Traits> {
+  const kept = new Map<string, Traits>()
+  if (!Array.isArray(data)) return kept
+  for (const row of data as Partial<TraitsRow>[]) {
+    const traits = asTraits(row)
+    if (typeof row?.idea_key === 'string' && traits) kept.set(row.idea_key, traits)
+  }
+  return kept
+}
+
+/** The sorting the shared lab already keeps for these ideas, by idea key; empty when it keeps none or cannot say. */
+export async function findTraits(names: readonly string[]): Promise<Map<string, Traits>> {
+  if (names.length === 0) return new Map()
+  return asTraitsMap(await call('alchemist_idea_traits', { p_keys: names.map(ideaKey) }))
+}
+
+/**
+ * Keeps a sorting for each idea that has none, and answers with what is now kept for all of them:
+ * an idea another player sorted a moment sooner keeps theirs. Empty when the lab could not keep any.
+ */
+export async function keepTraits(sorted: readonly { name: string; traits: Traits }[]): Promise<Map<string, Traits>> {
+  if (sorted.length === 0) return new Map()
+  return asTraitsMap(await call('alchemist_sort_ideas', {
+    p_keys: sorted.map(({ name }) => ideaKey(name)),
+    p_families: sorted.map(({ traits }) => traits.family),
+    p_weights: sorted.map(({ traits }) => traits.weight),
+  }))
 }

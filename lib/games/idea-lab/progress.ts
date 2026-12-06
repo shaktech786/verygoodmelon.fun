@@ -1,5 +1,6 @@
 import type { Concept } from './concepts'
 import { WORKS } from './golds'
+import { asTraits } from './traits'
 
 export interface LabProgress {
   /** Index into WORKS. */
@@ -78,12 +79,13 @@ export function parseDiscoveries(raw: string | null): Concept[] {
   return value
     .filter((c): c is Concept =>
       typeof c === 'object' && c !== null && typeof c.id === 'string' && typeof c.name === 'string' && typeof c.emoji === 'string')
-    .map(({ id, name, emoji, description, found }) => ({
+    .map(({ id, name, emoji, description, found, family, weight }) => ({
       id,
       name,
       emoji,
       ...(typeof description === 'string' ? { description } : {}),
       ...(isPlace(found) ? { found } : {}),
+      ...(asTraits({ family, weight }) ?? {}),
     }))
 }
 

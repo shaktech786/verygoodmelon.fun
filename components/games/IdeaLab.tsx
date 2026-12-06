@@ -17,6 +17,8 @@ import {
 } from '@/lib/games/idea-lab/progress'
 import { FIND_WORDS, FIRST_MIX_SENTENCE, findSentence, findTier } from '@/lib/games/idea-lab/finds'
 import { arrivedTools, nextToolHint, toolConcept, toolOf, type Tool } from '@/lib/games/idea-lab/tools'
+import { earnedStarters, isSorting, newlyWhole, unsorted, wholeAnnouncement } from '@/lib/games/idea-lab/sets'
+import { asTraits, type Traits } from '@/lib/games/idea-lab/traits'
 import { useReducedMotion } from '@/lib/hooks/useReducedMotion'
 import { useSense } from '@/lib/design/sense'
 import { FRESH_GOLD_ID, GoldShelf } from '@/components/games/idea-lab/GoldShelf'
@@ -94,6 +96,28 @@ async function askForTransform(tool: Tool, concept: string): Promise<CombineRepl
   if (!response.ok) throw new Error('Failed to use the tool')
   return response.json()
 }
+
+/** Asks what kind of idea each of these is and how it sits; an idea the lab cannot sort yet is left out. */
+async function askForTraits(names: readonly string[]): Promise<Map<string, Traits>> {
+  const response = await fetch('/api/idea-lab/traits', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ names }),
+    signal: AbortSignal.timeout(REPLY_TIMEOUT_MS),
+  })
+  if (!response.ok) throw new Error('Failed to sort ideas')
+  const { traits }: { traits?: unknown } = await response.json()
+  const sorted = new Map<string, Traits>()
+  if (typeof traits !== 'object' || traits === null) return sorted
+  for (const [name, value] of Object.entries(traits)) {
+    const found = asTraits(value)
+    if (found) sorted.set(name, found)
+  }
+  return sorted
+}
+
+// One request sorts a cabinet a screenful at a time
+const TRAITS_PER_ASK = 40
 
 /** How an idea was made: two ideas mixed, or one tool used on one idea. */
 type Making = { concept1: string; concept2: string } | { tool: string; concept: string }
@@ -203,7 +227,9 @@ export default function IdeaLab() {
   const shelfHeadingRef = useRef<HTMLHeadingElement>(null)
   const pendingFocus = useRef<FocusTarget | null>(null)
 
-  const concepts = [...BASE_CONCEPTS, ...discoveries]
+  // A family made whole gives one more starting idea, which sits with the sixteen
+  const starters = earnedStarters(discoveries)
+  const concepts = [...BASE_CONCEPTS, ...starters, ...discoveries]
   const golds = goldsFor(progress.work)
   const goldFoundIn = (list: Concept[]) =>
     golds.map(gold => list.find(c => c.name.toLowerCase() === gold.name.toLowerCase()))
@@ -250,6 +276,29 @@ export default function IdeaLab() {
     query.addEventListener('change', update)
     return () => query.removeEventListener('change', update)
   }, [])
+
+  // Once the cabinet sorts by family, any idea a mix or a tool made up is sorted by the shared lab, once for every player
+  const askedForTraits = useRef(new Set<string>())
+  const toSort = isSorting(discoveries) ? unsorted(discoveries).map(idea => idea.name).join('|') : ''
+  useEffect(() => {
+    const names = toSort.split('|').filter(name => name && !askedForTraits.current.has(name)).slice(0, TRAITS_PER_ASK)
+    if (names.length === 0) return
+    for (const name of names) askedForTraits.current.add(name)
+    askForTraits(names).then((sorted) => {
+      if (sorted.size === 0) return
+      // The lab sorts a handful of new ideas at a time: the rest may be asked about again
+      for (const name of names) if (!sorted.has(name)) askedForTraits.current.delete(name)
+      const withTraits = (list: Concept[]) => list.map(idea => (sorted.has(idea.name) ? { ...idea, ...sorted.get(idea.name) } : idea))
+      // Read back from the browser, so a reset or a discovery made while waiting is never undone
+      const saved = parseDiscoveries(localStorage.getItem(STORAGE_KEY))
+      if (saved.length === 0) return
+      const updated = withTraits(saved)
+      save(STORAGE_KEY, updated)
+      setDiscoveries(withTraits)
+      const madeWhole = newlyWhole(saved, updated)
+      if (madeWhole.length > 0) setAnnouncement(madeWhole.map(wholeAnnouncement).join(' '))
+    }).catch(() => {})
+  }, [toSort])
 
   useEffect(() => {
     if (!newConceptId) return
@@ -322,6 +371,9 @@ export default function IdeaLab() {
       hint,
       completes ? `${WORK_TITLES[progress.work]} is complete. A letter has been written for you.` : '',
       arrived ? `A new tool has arrived: ${arrived.name}. ${arrived.does}` : '',
+      isSorting(allDiscoveries) && !isSorting(discoveries) ? 'Your cabinet now sorts your ideas into families.' : '',
+      // A hand-written idea is sorted the moment it is made, so it can make a family whole on the spot
+      ...newlyWhole(discoveries, allDiscoveries).map(wholeAnnouncement),
     ].filter(Boolean).join(' '))
     if (completes) {
       setLetterWork(progress.work)
@@ -516,6 +568,7 @@ export default function IdeaLab() {
     setCombinations({})
     setFirstMixes([])
     setSeenTools([])
+    askedForTraits.current.clear()
     setProgress(DEFAULT_PROGRESS)
     setFreshClue(null)
     setSelectedConcepts([])

@@ -535,14 +535,22 @@
   font-size: var(--t-small);
 }
 
+/* One column on a phone: a drawer there carries a name, a weight and sometimes a word such as "first find", and
+   two columns left a long name one letter wide. */
 .drawers {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   align-items: start;
   gap: var(--s-2);
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+@media (min-width: 640px) {
+  .drawers {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 .drawer {
@@ -595,6 +603,59 @@
   min-width: 0;
   flex: 1;
   overflow-wrap: anywhere;
+}
+
+/* A weight is drawn as well as named: an open ring is light, a half-filled one bittersweet, a filled one heavy. */
+.weight {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  border: 2px solid var(--ink-soft);
+  border-radius: 50%;
+}
+
+.weightLight {
+  background: none;
+}
+
+.weightBittersweet {
+  background-image: linear-gradient(to right, var(--ink-soft) 50%, transparent 50%);
+}
+
+.weightHeavy {
+  background-color: var(--ink-soft);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-4);
+  margin: 0 0 var(--s-3);
+  color: var(--ink-soft);
+  font-size: var(--t-meta);
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.family {
+  margin-top: var(--s-4);
+}
+
+.familyName {
+  margin: 0;
+  font-size: var(--t-small);
+  font-weight: 700;
+}
+
+.familyNote {
+  margin: 2px 0 var(--s-2);
+  color: var(--ink-soft);
+  font-size: var(--t-meta);
 }
 
 .drawerGoldWord {

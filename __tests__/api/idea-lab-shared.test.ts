@@ -19,6 +19,7 @@ vi.mock('@supabase/supabase-js', () => ({
 import { POST as combineRoute } from '@/app/api/idea-lab/combine/route'
 import { POST as foundRoute } from '@/app/api/idea-lab/found/route'
 import { POST as transformRoute } from '@/app/api/idea-lab/transform/route'
+import { POST as traitsRoute } from '@/app/api/idea-lab/traits/route'
 import { FIND_SEASON } from '@/lib/games/idea-lab/shared-lab'
 
 const post = async (route: typeof combineRoute, body: unknown) => {
@@ -33,6 +34,9 @@ const post = async (route: typeof combineRoute, body: unknown) => {
 const combine = (concept1: string, concept2: string) => post(combineRoute, { concept1, concept2 })
 const found = (concept1: unknown, concept2: unknown, name: unknown) => post(foundRoute, { concept1, concept2, name })
 const transform = (tool: unknown, concept: unknown) => post(transformRoute, { tool, concept })
+const traitsOf = (names: unknown) => post(traitsRoute, { names })
+const traitRows = (rows: [string, string, string][]) =>
+  ({ data: rows.map(([idea_key, family, weight]) => ({ idea_key, family, weight })), error: null })
 
 const modelReply = (reply: Record<string, string>) => generateContent.mockResolvedValue({ text: JSON.stringify(reply) })
 const row = (name: string, emoji: string, description: string, ordinal: number) =>
@@ -273,6 +277,114 @@ describe('The Alchemist’s shared lab', () => {
       expect((await transform('invert', 'x'.repeat(61))).status).toBe(400)
       expect((await transform(undefined, 'Trust')).status).toBe(400)
       expect(generateContent).not.toHaveBeenCalled()
+      expect(rpc).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('sorting ideas into families', () => {
+    it('answers for a hand-written idea from the game’s own table, asking nobody', async () => {
+      lab({})
+
+      const { status, data } = await traitsOf(['Grief', 'Trust'])
+
+      expect(status).toBe(200)
+      expect(data.traits).toEqual({ Grief: { family: 'feeling', weight: 'heavy' }, Trust: { family: 'bond', weight: 'light' } })
+      expect(rpc).not.toHaveBeenCalled()
+      expect(generateContent).not.toHaveBeenCalled()
+    })
+
+    it('gives a made-up idea the sorting the shared lab already keeps, without sorting it again', async () => {
+      lab({ alchemist_idea_traits: traitRows([['suspense', 'feeling', 'bittersweet']]) })
+
+      const { data } = await traitsOf(['Suspense'])
+
+      expect(data.traits).toEqual({ Suspense: { family: 'feeling', weight: 'bittersweet' } })
+      expect(callsTo('alchemist_idea_traits')).toEqual([{ p_keys: ['suspense'] }])
+      expect(generateContent).not.toHaveBeenCalled()
+    })
+
+    it('sorts an idea nobody has sorted, once, and keeps it for everyone', async () => {
+      generateContent.mockResolvedValue({ text: JSON.stringify({ Dread: { family: 'feeling', weight: 'heavy' }, 'Quiet Intensity': { family: 'character', weight: 'bittersweet' } }) })
+      lab({ alchemist_sort_ideas: traitRows([['dread', 'feeling', 'heavy'], ['quiet intensity', 'character', 'bittersweet']]) })
+
+      const { data } = await traitsOf(['Dread', 'Quiet Intensity', 'Grief'])
+
+      expect(data.traits).toEqual({
+        Dread: { family: 'feeling', weight: 'heavy' },
+        'Quiet Intensity': { family: 'character', weight: 'bittersweet' },
+        Grief: { family: 'feeling', weight: 'heavy' },
+      })
+      expect(generateContent).toHaveBeenCalledTimes(1)
+      expect(generateContent.mock.calls[0][0].contents).toContain('Ideas: Dread, Quiet Intensity')
+      expect(callsTo('alchemist_sort_ideas')).toEqual([{
+        p_keys: ['dread', 'quiet intensity'], p_families: ['feeling', 'character'], p_weights: ['heavy', 'bittersweet'],
+      }])
+    })
+
+    it('answers with the sorting another player kept a moment sooner', async () => {
+      generateContent.mockResolvedValue({ text: JSON.stringify({ Dread: { family: 'force', weight: 'bittersweet' } }) })
+      lab({ alchemist_sort_ideas: traitRows([['dread', 'feeling', 'heavy']]) })
+
+      expect((await traitsOf(['Dread'])).data.traits).toEqual({ Dread: { family: 'feeling', weight: 'heavy' } })
+    })
+
+    it('leaves out an idea the sorter gave no usable answer for', async () => {
+      generateContent.mockResolvedValue({ text: JSON.stringify({ Dread: { family: 'mood', weight: 'heavy' }, Suspense: { family: 'feeling', weight: 'bittersweet' } }) })
+      lab({ alchemist_sort_ideas: traitRows([['suspense', 'feeling', 'bittersweet']]) })
+
+      const { data } = await traitsOf(['Dread', 'Suspense'])
+
+      expect(data.traits).toEqual({ Dread: null, Suspense: { family: 'feeling', weight: 'bittersweet' } })
+      expect(callsTo('alchemist_sort_ideas')[0]).toMatchObject({ p_keys: ['suspense'] })
+    })
+
+    it('says "not yet" for every new idea when the sorter cannot answer', async () => {
+      generateContent.mockRejectedValue(new Error('model unavailable'))
+      lab({})
+
+      const { status, data } = await traitsOf(['Dread', 'Grief'])
+
+      expect(status).toBe(200)
+      expect(data.traits).toEqual({ Dread: null, Grief: { family: 'feeling', weight: 'heavy' } })
+    })
+
+    it('still sorts for this player when the shared lab is not answering', async () => {
+      rpc.mockRejectedValue(new Error('getaddrinfo ENOTFOUND'))
+      generateContent.mockResolvedValue({ text: JSON.stringify({ Dread: { family: 'feeling', weight: 'heavy' } }) })
+
+      expect((await traitsOf(['Dread'])).data.traits).toEqual({ Dread: { family: 'feeling', weight: 'heavy' } })
+    })
+
+    it('sorts only a handful of new ideas in one go, leaving the rest for the next ask', async () => {
+      const names = Array.from({ length: 20 }, (_, index) => `Idea ${'abcdefghijklmnopqrst'[index]}`)
+      generateContent.mockResolvedValue({ text: '{}' })
+      lab({})
+
+      const { data } = await traitsOf(names)
+
+      expect(Object.keys(data.traits)).toHaveLength(20)
+      expect(generateContent.mock.calls[0][0].contents).toContain('Ideas: Idea a, Idea b')
+      expect(generateContent.mock.calls[0][0].contents).toContain('Idea l')
+      expect(generateContent.mock.calls[0][0].contents).not.toContain('Idea m')
+    })
+
+    it('never sends an idea whose words point at harm to be sorted or kept', async () => {
+      lab({})
+
+      const { data } = await traitsOf(['kill myself'])
+
+      expect(data.traits).toEqual({ 'kill myself': null })
+      expect(rpc).not.toHaveBeenCalled()
+      expect(generateContent).not.toHaveBeenCalled()
+    })
+
+    it('refuses anything that is not a short list of concepts', async () => {
+      lab({})
+
+      expect((await traitsOf([])).status).toBe(400)
+      expect((await traitsOf('Dread')).status).toBe(400)
+      expect((await traitsOf(['Dread', 42])).status).toBe(400)
+      expect((await traitsOf(Array.from({ length: 41 }, () => 'Dread'))).status).toBe(400)
       expect(rpc).not.toHaveBeenCalled()
     })
   })

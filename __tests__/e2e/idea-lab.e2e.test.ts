@@ -919,6 +919,112 @@ test.describe('tools', () => {
   })
 })
 
+/** The shared lab's sorting: `sortings` maps an idea's name to its family and weight; anything else is "not yet". */
+async function mockTraits(page: Page, sortings: Record<string, { family: string; weight: string }>, status = 200) {
+  const calls: string[][] = []
+  await page.route('**/api/idea-lab/traits', async (route: Route) => {
+    const { names } = route.request().postDataJSON() as { names: string[] }
+    calls.push(names)
+    if (status !== 200) return route.fulfill({ status, json: { error: 'unavailable' } })
+    return route.fulfill({ json: { traits: Object.fromEntries(names.map(name => [name, sortings[name] ?? null])) } })
+  })
+  return calls
+}
+
+const family = (page: Page, name: string) => page.getByRole('region', { name: 'Your cabinet' }).getByRole('group', { name })
+
+test.describe('families', () => {
+  test('a small cabinet is one plain shelf; with the fifth idea it sorts into families and says what each still lacks', async ({ page }) => {
+    await mockCombine(page)
+    await seed(page, { ideaLab_discoveries: asDiscoveries(['Grief', 'Trust', 'Wisdom', 'Legacy']) })
+    await page.goto('/games/idea-lab')
+    const cabinet = page.getByRole('region', { name: 'Your cabinet' })
+    await expect(cabinet.getByRole('button')).toHaveCount(4)
+    await expect(cabinet.getByRole('group')).toHaveCount(0)
+    await expect(cabinet.getByRole('button', { name: 'Reread Grief', exact: true })).toBeVisible()
+
+    await combine(page, 'Love', 'Fear')
+    await expect(announcement(page)).toContainText('New discovery: Jealousy.')
+    await expect(announcement(page)).toContainText('Your cabinet now sorts your ideas into families.')
+    await expect(cabinet.getByRole('heading', { level: 3 })).toHaveText(['Feelings', 'Bonds', 'Forces', 'Insights'])
+    await expect(family(page, 'Feelings')).toContainText('Still to find: a light one and a bittersweet one.')
+    await expect(family(page, 'Bonds')).toContainText('Still to find: a bittersweet one and a heavy one.')
+    await expect(family(page, 'Feelings').getByRole('button')).toHaveCount(2)
+
+    // The weight is said as well as drawn
+    const drawer = cabinet.getByRole('button', { name: 'Reread Jealousy heavy' })
+    await drawer.click()
+    await expect(page.locator(`#${await drawer.getAttribute('aria-controls')}`)).toContainText('A heavy feeling.')
+    await settled(page)
+    expect(await axeViolations(page)).toEqual([])
+
+    // Arrow keys walk the whole cabinet, family after family
+    await family(page, 'Feelings').getByRole('button').last().focus()
+    await page.keyboard.press('ArrowDown')
+    await expect(family(page, 'Bonds').getByRole('button').first()).toBeFocused()
+  })
+
+  test('a family made whole gives a new starting idea, which stays after a reload and can be mixed', async ({ page }) => {
+    await mockCombine(page)
+    await seed(page, { ideaLab_discoveries: asDiscoveries(['Grief', 'Wisdom', 'Legacy', 'Trust', 'Yearning']) })
+    await page.goto('/games/idea-lab')
+    await expect(family(page, 'Feelings')).toContainText('Still to find: a light one.')
+    await expect(concept(page, 'Longing')).toHaveCount(0)
+    await expect(owned(page)).toHaveCount(BASE_CONCEPTS + 5)
+
+    await combine(page, 'Fear', 'Beauty')
+    await expect(announcement(page)).toContainText('New discovery: Awe.')
+    await expect(announcement(page)).toContainText('A family is whole: Feelings. Longing has joined your concepts.')
+    await expect(concept(page, 'Longing')).toBeVisible()
+    await expect(owned(page)).toHaveCount(BASE_CONCEPTS + 7)
+    await expect(family(page, 'Feelings')).toContainText('Whole. Longing has joined your concepts.')
+
+    await page.reload()
+    await expect(concept(page, 'Longing')).toBeVisible()
+    await combine(page, 'Longing', 'Time')
+    await expect(announcement(page)).toContainText('New discovery: Idea 1.')
+  })
+
+  test('an idea a mix made up is sorted by the shared lab, kept in the save, and asked about only while an answer may come', async ({ page }) => {
+    await mockCombine(page)
+    const asked = await mockTraits(page, { Dread: { family: 'feeling', weight: 'heavy' } })
+    await seed(page, {
+      ideaLab_discoveries: [
+        ...asDiscoveries(['Grief', 'Trust', 'Wisdom']),
+        { id: 'dread', name: 'Dread', emoji: '🌑', description: 'Fear with a date on it.' },
+        { id: 'suspense', name: 'Suspense', emoji: '⏳', description: 'Holding your breath.' },
+      ],
+    })
+    await page.goto('/games/idea-lab')
+
+    await expect(family(page, 'Feelings').getByRole('button', { name: 'Reread Dread heavy' })).toBeVisible()
+    await expect(family(page, 'Not yet sorted').getByRole('button')).toHaveCount(1)
+    await expect(family(page, 'Not yet sorted').getByRole('button')).toHaveAccessibleName('Reread Suspense')
+    await expect.poll(() => asked).toEqual([['Dread', 'Suspense'], ['Suspense']])
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('ideaLab_discoveries') ?? '[]'))
+    expect(saved.find((idea: { id: string }) => idea.id === 'dread')).toMatchObject({ family: 'feeling', weight: 'heavy' })
+    expect(saved.find((idea: { id: string }) => idea.id === 'suspense')).not.toHaveProperty('family')
+
+    await page.reload()
+    await expect(family(page, 'Feelings').getByRole('button', { name: 'Reread Dread heavy' })).toBeVisible()
+  })
+
+  test('when sorting is unavailable the made-up ideas wait in a group of their own, and everything else works', async ({ page }) => {
+    await mockCombine(page)
+    await mockTraits(page, {}, 500)
+    await seed(page, {
+      ideaLab_discoveries: [...asDiscoveries(['Grief', 'Trust', 'Wisdom', 'Legacy']), { id: 'dread', name: 'Dread', emoji: '🌑' }],
+    })
+    await page.goto('/games/idea-lab')
+    await expect(family(page, 'Not yet sorted').getByRole('button')).toHaveCount(1)
+    await expect(family(page, 'Feelings').getByRole('button')).toHaveCount(1)
+
+    await combine(page, 'Love', 'Fear')
+    await expect(announcement(page)).toContainText('New discovery: Jealousy.')
+    await expect(family(page, 'Feelings').getByRole('button')).toHaveCount(2)
+  })
+})
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' })
 
