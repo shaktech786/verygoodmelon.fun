@@ -64,8 +64,11 @@ describe('what a tool is asked', () => {
     expect(prompt).toContain('Respond with only this JSON')
   })
 
-  it('tells Age that time does not always improve things, and Invert that opposites fall either way', () => {
-    expect(buildToolPrompt('age', 'Grudge')).toContain('Time does not always improve things')
+  it('tells Age that time ripens as often as it wears down, and Invert that opposites fall either way', () => {
+    const age = buildToolPrompt('age', 'Grudge')
+    expect(age).toContain('Time is not kind or cruel')
+    expect(age).toContain('let a light idea ripen at least as often as it sours')
+    expect(age).toContain('never a general ending such as Isolation')
     expect(buildToolPrompt('invert', 'Trust')).toContain('A light idea has a dark opposite and a dark idea a light one')
     expect(buildToolPrompt('distill', 'Ritual')).toContain('simpler and more basic')
   })

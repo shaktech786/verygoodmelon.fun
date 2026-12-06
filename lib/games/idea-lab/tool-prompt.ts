@@ -9,9 +9,13 @@ const ASKS: Record<ToolId, (idea: string) => string> = {
 
 Name that thing. It must be simpler and more basic than "${idea}", something "${idea}" could not exist without. It may be gentler than the idea or harder: go where it honestly is. Never a synonym, never a bigger idea that contains it.`,
 
+  // Asked only that time "does not always improve things", twenty ideas out of twenty soured, five of them into Isolation:
+  // the honest answer is that time ripens about as often as it wears down, and each idea has an ending of its own.
   age: idea => `"${idea}" is being aged: given many years.
 
-Name what it honestly turns into after a long time has passed. Time does not always improve things: an idea may ripen, settle, harden, fade or sour. Pick what most often really happens to it, not the ending one would wish for. Never a synonym.`,
+Name what it honestly turns into after a long time has passed. Time is not kind or cruel. It ripens some ideas (a crush into companionship), settles some (grief into remembrance), hardens some (a grudge into bitterness) and wears some out. Choose the ending that fits this particular idea, and let a light idea ripen at least as often as it sours.
+
+The answer must belong to this idea alone: never a general ending such as Isolation, Regret, Exhaustion, Absence, Emptiness or Stagnation, which could follow from almost anything. Never a synonym.`,
 
   invert: idea => `"${idea}" is being turned over, to show what stands opposite it.
 
@@ -28,6 +32,7 @@ const EXAMPLES: Record<ToolId, readonly string[]> = {
     'Infatuation = Familiarity: "The dazzle wears off and what is left is someone you know by heart."',
     'Grudge = Bitterness: "Carried long enough, it stops being about them and starts being you."',
     'Grief = Remembrance: "It does not leave. It learns to sit beside you instead of on you."',
+    'Curiosity = Expertise: "Ask the same kind of question for years and one day people start asking you."',
   ],
   invert: [
     'Trust = Suspicion: "The same attention, with the warmth taken out."',
