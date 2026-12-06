@@ -6,10 +6,12 @@ import styles from '../IdeaLab.module.css'
 interface DailyRiddleProps {
   riddle: Riddle
   state: DailyState
+  /** The company this player keeps on today's riddle, once the shared lab has said; empty when it has not. */
+  company?: string
 }
 
 /** Today's riddle, the same for everyone: two starting ideas to find, and plainer words if they stay hidden. */
-export function DailyRiddle({ riddle, state }: DailyRiddleProps) {
+export function DailyRiddle({ riddle, state, company }: DailyRiddleProps) {
   const level = dailyLevel(state)
   const answer = findKnownCombination(riddle.pair[0], riddle.pair[1])
 
@@ -47,6 +49,7 @@ export function DailyRiddle({ riddle, state }: DailyRiddleProps) {
           )}
         </div>
       )}
+      {company && <p className={styles.company}>{company}</p>}
     </section>
   )
 }

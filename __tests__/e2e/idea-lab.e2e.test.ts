@@ -358,7 +358,8 @@ test('a finished Work is a few Tabs from the concepts, not one per concept', asy
     presses++
   }
   await expect(begin).toBeFocused()
-  expect(presses).toBeLessThanOrEqual(4)
+  // The cabinet, the shared lab's toggle and the shelf each take one stop; the concepts take one between them
+  expect(presses).toBeLessThanOrEqual(5)
 })
 
 test('damaged saved data does not stop the lab from opening', async ({ page }) => {
@@ -1100,6 +1101,252 @@ test.describe('the daily riddle', () => {
     await expect(announcement(page)).toContainText('Today’s riddle now names its ingredients: Knowledge and Self.')
     await expect(daily(page)).toContainText('Ingredients: Knowledge and Self.')
     await expect(daily(page)).not.toContainText(/\d/)
+  })
+})
+
+/** The day's count of solvers: a GET says how many so far, a POST adds this player and says how many now. */
+async function mockDailyCount(page: Page, day: string, before: number | null) {
+  const told: unknown[] = []
+  let solvers = before
+  await page.route('**/api/idea-lab/daily', async (route: Route) => {
+    if (route.request().method() === 'POST') {
+      told.push(route.request().postDataJSON())
+      solvers = (solvers ?? 0) + 1
+    }
+    return route.fulfill({ json: { day, solvers } })
+  })
+  return told
+}
+
+async function mockGift(page: Page, ideas: Record<string, { name: string; emoji: string; description: string }>) {
+  const asked: string[] = []
+  await page.route('**/api/idea-lab/gift**', async (route: Route) => {
+    const slug = new URL(route.request().url()).searchParams.get('gift') ?? ''
+    asked.push(slug)
+    return route.fulfill({ json: { idea: ideas[slug] ?? null } })
+  })
+  return asked
+}
+
+const giftCard = (page: Page) => page.getByRole('region', { name: /^A gift/ })
+const sharedLab = (page: Page) => page.getByRole('region', { name: 'The shared lab' })
+
+test.describe('what players share', () => {
+  test('the daily riddle says how many players have answered it, and counts this player once', async ({ page }) => {
+    await mockCombine(page)
+    const told = await mockDailyCount(page, QUIET_DAY, 213)
+    await seed(page, { ideaLab_discoveries: asDiscoveries(['Jealousy', 'Legacy', 'Trust']) })
+    await page.goto('/games/idea-lab')
+    await expect(daily(page)).toContainText('213 players have answered it today.')
+
+    await combine(page, 'Self', 'Knowledge')
+    await expect(daily(page)).toContainText('You and 213 other players have answered it today.')
+    expect(told).toEqual([{ day: QUIET_DAY, concept1: 'Knowledge', concept2: 'Self' }])
+    await settled(page)
+    expect(await axeViolations(page)).toEqual([])
+
+    // Coming back later the same day, or starting the whole lab again, never counts a second answer
+    await page.reload()
+    await expect(daily(page)).toContainText('You and 213 other players have answered it today.')
+    await page.getByRole('button', { name: 'Reset all discoveries' }).click()
+    await page.getByRole('button', { name: 'Reset', exact: true }).click()
+    await combine(page, 'Love', 'Fear')
+    await combine(page, 'Time', 'Death')
+    await combine(page, 'Love', 'Death')
+    await expect(daily(page)).toContainText('214 players have answered it today.')
+    await combine(page, 'Self', 'Knowledge')
+    await expect(daily(page)).toContainText('Answered.')
+    expect(told).toHaveLength(1)
+  })
+
+  test('the first player of the day to answer is told so, and a lab that cannot count says nothing', async ({ page }) => {
+    await mockCombine(page)
+    await mockDailyCount(page, QUIET_DAY, 0)
+    await seed(page, { ideaLab_discoveries: asDiscoveries(['Jealousy', 'Legacy', 'Trust']) })
+    await page.goto('/games/idea-lab')
+    await expect(daily(page)).toContainText('One riddle a day')
+    await expect(daily(page)).not.toContainText('answered it today')
+    await combine(page, 'Self', 'Knowledge')
+    await expect(daily(page)).toContainText('You are the first to answer it today.')
+
+    await page.unroute('**/api/idea-lab/daily')
+    await page.route('**/api/idea-lab/daily', route => route.fulfill({ status: 500, json: { error: 'unavailable' } }))
+    await page.evaluate(() => localStorage.removeItem('ideaLab_dailyTold'))
+    await page.reload()
+    await expect(daily(page)).toContainText('Answered.')
+    await expect(daily(page)).not.toContainText('today.')
+  })
+
+  test('a gift link offers its idea to a new player, who keeps it and finds it there after a reload', async ({ page }) => {
+    await mockCombine(page)
+    const asked = await mockGift(page, { wistfulness: { name: 'Wistfulness', emoji: '🍂', description: 'A soft ache for what was.' } })
+    await page.goto('/games/idea-lab?gift=wistfulness')
+
+    await expect(giftCard(page)).toContainText('Someone sent you this idea.')
+    await expect(giftCard(page)).toContainText('Wistfulness')
+    await expect(giftCard(page)).toContainText('A soft ache for what was.')
+    expect(asked).toEqual(['wistfulness'])
+    await settled(page)
+    expect(await axeViolations(page)).toEqual([])
+    await expectOneGo(page)
+
+    await giftCard(page).getByRole('button', { name: 'Keep it' }).click()
+    await expect(giftCard(page)).toHaveCount(0)
+    await expect(announcement(page)).toHaveText('Wistfulness is now in your concepts.')
+    await expect(concept(page, 'Wistfulness')).toBeFocused()
+    expect(new URL(page.url()).search).toBe('')
+
+    // A gift is an ingredient like any other, and the cabinet remembers how it came
+    await combine(page, 'Wistfulness', 'Time')
+    await expect(announcement(page)).toContainText('New discovery')
+    await page.reload()
+    await expect(giftCard(page)).toHaveCount(0)
+    const drawer = page.getByRole('region', { name: 'Your cabinet' }).getByRole('button', { name: 'Reread Wistfulness' })
+    await drawer.click()
+    await expect(page.locator(`#${await drawer.getAttribute('aria-controls')}`)).toContainText('A gift from another player.')
+  })
+
+  test('a gift can be left, one already owned is not added twice, and a link that names nothing says so', async ({ page }) => {
+    await mockCombine(page)
+    await mockGift(page, { jealousy: { name: 'Jealousy', emoji: '💚', description: 'When love fears loss, it curdles into possession.' } })
+    await seed(page, { ideaLab_discoveries: asDiscoveries(['Jealousy']) })
+
+    await page.goto('/games/idea-lab?gift=jealousy')
+    await expect(giftCard(page)).toContainText('It is already in your concepts.')
+    await expect(giftCard(page).getByRole('button', { name: 'Keep it' })).toHaveCount(0)
+    await giftCard(page).getByRole('button', { name: 'Close' }).click()
+    await expect(giftCard(page)).toHaveCount(0)
+    await expect(owned(page)).toHaveCount(BASE_CONCEPTS + 1)
+
+    await page.goto('/games/idea-lab?gift=no-such-idea')
+    await expect(giftCard(page)).toContainText('This link does not name an idea that can be given.')
+    await giftCard(page).getByRole('button', { name: 'Close' }).click()
+    expect(new URL(page.url()).search).toBe('')
+    await expect(owned(page)).toHaveCount(BASE_CONCEPTS + 1)
+
+    await page.evaluate(() => localStorage.clear())
+    await mockGift(page, { wistfulness: { name: 'Wistfulness', emoji: '🍂', description: 'A soft ache for what was.' } })
+    await page.goto('/games/idea-lab?gift=wistfulness')
+    await giftCard(page).getByRole('button', { name: 'Not now' }).click()
+    await expect(giftCard(page)).toHaveCount(0)
+    await page.getByRole('button', { name: 'Begin Exploring' }).click()
+    await expect(owned(page)).toHaveCount(BASE_CONCEPTS)
+  })
+
+  test('the real gift route gives a hand-written idea, and never a gold', async ({ page }) => {
+    await page.goto('/games/idea-lab?gift=self-compassion')
+    await expect(giftCard(page)).toContainText('Self-Compassion')
+    await expect(giftCard(page)).toContainText('The hardest person to love gently is yourself.')
+
+    await page.goto('/games/idea-lab?gift=healing')
+    await expect(giftCard(page)).toContainText('This link does not name an idea that can be given.')
+  })
+
+  test('any idea in the cabinet but a gold can be given: its link is copied and names only the idea', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    await mockCombine(page)
+    await seed(page, {
+      ideaLab_discoveries: [
+        { id: 'quiet-intensity', name: 'Quiet Intensity', emoji: '🔥', description: 'Dread, kept warm.' },
+        ...asDiscoveries(['Healing']),
+      ],
+    })
+    await page.goto('/games/idea-lab')
+    const cabinet = page.getByRole('region', { name: 'Your cabinet' })
+
+    await cabinet.getByRole('button', { name: 'Reread Healing' }).click()
+    await expect(cabinet.getByRole('button', { name: 'Gift this idea' })).toHaveCount(0)
+
+    await cabinet.getByRole('button', { name: 'Reread Quiet Intensity' }).click()
+    await cabinet.getByRole('button', { name: 'Gift this idea' }).click()
+    await expect(cabinet.getByText('Link copied. Whoever opens it can keep Quiet Intensity.')).toBeVisible()
+    const copied = new URL(await page.evaluate(() => navigator.clipboard.readText()))
+    expect(copied.pathname).toBe('/games/idea-lab')
+    expect(copied.search).toBe('?gift=quiet-intensity')
+    await settled(page)
+    expect(await axeViolations(page)).toEqual([])
+  })
+
+  test('where a link cannot be copied, it is shown to be copied by hand', async ({ page }) => {
+    await mockCombine(page)
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('denied')) }, configurable: true })
+    })
+    await seed(page, { ideaLab_discoveries: asDiscoveries(['Jealousy']) })
+    await page.goto('/games/idea-lab')
+    const cabinet = page.getByRole('region', { name: 'Your cabinet' })
+    await cabinet.getByRole('button', { name: 'Reread Jealousy' }).click()
+    await cabinet.getByRole('button', { name: 'Gift this idea' }).click()
+    await expect(cabinet.getByRole('textbox', { name: 'Gift link for Jealousy' })).toHaveValue(/\/games\/idea-lab\?gift=jealousy$/)
+  })
+
+  test('the shared lab’s map arrives with the families, waits to be opened, and draws the player among everyone', async ({ page }) => {
+    await mockCombine(page)
+    await mockTraits(page, {})
+    const asked: string[] = []
+    await page.route('**/api/idea-lab/world', async (route: Route) => {
+      asked.push(route.request().method())
+      return route.fulfill({
+        json: {
+          cells: [{ family: 'feeling', weight: 'heavy', ideas: 4 }, { family: 'bond', weight: 'light', ideas: 2 }],
+          latest: [{ name: 'Hollow Calm', emoji: '🫥' }, { name: 'Dread', emoji: '🌑' }],
+        },
+      })
+    })
+    await seed(page, { ideaLab_discoveries: asDiscoveries(['Grief', 'Trust', 'Wisdom', 'Jealousy']) })
+    await page.goto('/games/idea-lab')
+    await expect(sharedLab(page)).toHaveCount(0)
+
+    await page.evaluate(() => {
+      const saved = JSON.parse(localStorage.getItem('ideaLab_discoveries') ?? '[]')
+      saved.push({ id: 'dread', name: 'Dread', emoji: '🌑', description: 'Fear with a date on it.', family: 'feeling', weight: 'heavy' })
+      localStorage.setItem('ideaLab_discoveries', JSON.stringify(saved))
+    })
+    await page.reload()
+    await expect(sharedLab(page)).toBeVisible()
+    await expect(sharedLab(page).getByRole('table')).toHaveCount(0)
+    expect(asked).toEqual([])
+
+    const toggle = sharedLab(page).getByRole('button', { name: 'The shared lab' })
+    await toggle.focus()
+    await page.keyboard.press('Enter')
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    const map = sharedLab(page).getByRole('table', { name: 'Ideas players have made up, by family and by how they sit' })
+    await expect(map.getByRole('row', { name: /^Feelings/ }).getByRole('cell').nth(2)).toHaveText('Made by you and by others')
+    await expect(map.getByRole('row', { name: /^Bonds/ }).getByRole('cell').nth(0)).toHaveText('Made by others, not yet by you')
+    await expect(map.getByRole('row', { name: /^Insights/ }).getByRole('cell').nth(1)).toHaveText('Nobody has made one yet')
+    // One filled mark for the player's Dread, three open ones for everyone else's
+    const heavyFeelings = map.getByRole('row', { name: /^Feelings/ }).locator('td').nth(2).locator('span[aria-hidden="true"] > span')
+    await expect(heavyFeelings).toHaveCount(4)
+    await expect(sharedLab(page).getByRole('list', { name: 'Lately made' }).getByRole('listitem')).toHaveText(['🫥 Hollow Calm', '🌑 Dread'])
+    await expect(sharedLab(page)).not.toContainText(/\d/)
+    await settled(page)
+    expect(await axeViolations(page)).toEqual([])
+    await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'))
+    await settled(page)
+    expect(await axeViolations(page)).toEqual([])
+
+    // Closing and opening again does not ask the lab twice
+    await toggle.click()
+    await toggle.click()
+    expect(asked).toEqual(['GET'])
+  })
+
+  test('when the shared lab cannot answer, the map still draws what this player has made', async ({ page }) => {
+    await mockCombine(page)
+    await mockTraits(page, {})
+    await page.route('**/api/idea-lab/world', route => route.fulfill({ status: 500, json: { error: 'unavailable' } }))
+    await seed(page, {
+      ideaLab_discoveries: [
+        ...asDiscoveries(['Grief', 'Trust', 'Wisdom', 'Jealousy']),
+        { id: 'dread', name: 'Dread', emoji: '🌑', description: 'Fear with a date on it.', family: 'feeling', weight: 'heavy' },
+      ],
+    })
+    await page.goto('/games/idea-lab')
+    await sharedLab(page).getByRole('button', { name: 'The shared lab' }).click()
+    const map = sharedLab(page).getByRole('table')
+    await expect(map.getByRole('row', { name: /^Feelings/ }).getByRole('cell').nth(2)).toHaveText('Made by you alone so far')
+    await expect(sharedLab(page).getByText('Lately made')).toHaveCount(0)
   })
 })
 

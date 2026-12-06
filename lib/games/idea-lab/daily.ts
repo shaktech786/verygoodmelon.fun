@@ -101,3 +101,22 @@ export function afterMix(state: DailyState, riddle: DailyRiddle, first: string, 
 }
 
 export const namedClue = (riddle: DailyRiddle) => `${riddle.pair[0]} and ${riddle.pair[1]}.`
+
+const players = (count: number) => (count === 1 ? '1 player has' : `${count.toLocaleString('en-US')} players have`)
+const others = (count: number) => (count === 1 ? '1 other player' : `${count.toLocaleString('en-US')} other players`)
+
+/**
+ * One plain sentence about the company a player keeps on today's riddle: how many have answered it, never
+ * who. Empty when there is nothing to say: nobody has answered yet, or the shared lab has not said.
+ * `counted` is whether this player's own answer is in the number.
+ */
+export function companySentence(solvers: number | null, counted: boolean): string {
+  if (solvers === null || solvers < 1) return ''
+  if (!counted) return `${players(solvers)} answered it today.`
+  return solvers === 1 ? 'You are the first to answer it today.' : `You and ${others(solvers - 1)} have answered it today.`
+}
+
+/** The days a solve may be counted for: today, and yesterday for an answer given as the day turned. */
+export function countableDays(now: Date): string[] {
+  return [dayKey(now), dayKey(new Date(now.getTime() - DAY_MS))]
+}

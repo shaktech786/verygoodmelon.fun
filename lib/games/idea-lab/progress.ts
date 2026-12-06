@@ -79,13 +79,14 @@ export function parseDiscoveries(raw: string | null): Concept[] {
   return value
     .filter((c): c is Concept =>
       typeof c === 'object' && c !== null && typeof c.id === 'string' && typeof c.name === 'string' && typeof c.emoji === 'string')
-    .map(({ id, name, emoji, description, found, family, weight }) => ({
+    .map(({ id, name, emoji, description, found, family, weight, gifted }) => ({
       id,
       name,
       emoji,
       ...(typeof description === 'string' ? { description } : {}),
       ...(isPlace(found) ? { found } : {}),
       ...(asTraits({ family, weight }) ?? {}),
+      ...(gifted === true ? { gifted: true } : {}),
     }))
 }
 

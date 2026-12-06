@@ -148,3 +148,56 @@ export async function keepTraits(sorted: readonly { name: string; traits: Traits
     p_weights: sorted.map(({ traits }) => traits.weight),
   }))
 }
+
+const asCount = (value: unknown): number | null =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : null
+
+/** Counts one more player answering that day's riddle; how many have now, or null when the lab cannot say. */
+export async function countDailySolve(day: string): Promise<number | null> {
+  return asCount(await call('alchemist_daily_solved', { p_day: day }))
+}
+
+/** How many players have answered that day's riddle so far; null when the lab cannot say. */
+export async function dailySolvers(day: string): Promise<number | null> {
+  return asCount(await call('alchemist_daily_solvers', { p_day: day }))
+}
+
+/** How many made-up ideas players have made in one family and weight. */
+export interface WorldCell extends Traits {
+  ideas: number
+}
+
+/** The shape of everything players have made up, cell by cell; empty when nothing is sorted yet or the lab cannot say. */
+export async function worldShape(): Promise<WorldCell[]> {
+  const data = await call('alchemist_world', {})
+  if (!Array.isArray(data)) return []
+  return data.flatMap((row: unknown) => {
+    const traits = asTraits(row)
+    const ideas = asCount((row as { ideas?: unknown } | null)?.ideas)
+    return traits && ideas ? [{ ...traits, ideas }] : []
+  })
+}
+
+export interface NamedIdea {
+  name: string
+  emoji: string
+}
+
+/** The newest made-up ideas, newest first. */
+export async function latestIdeas(limit: number): Promise<NamedIdea[]> {
+  const data = await call('alchemist_latest', { p_limit: limit })
+  if (!Array.isArray(data)) return []
+  return data.flatMap((row: unknown) => {
+    const { idea_name, idea_emoji } = (typeof row === 'object' && row !== null ? row : {}) as Record<string, unknown>
+    return typeof idea_name === 'string' && typeof idea_emoji === 'string' ? [{ name: idea_name, emoji: idea_emoji }] : []
+  })
+}
+
+/** A made-up idea by name, with the line from the first mix that made it; null when nobody has made it (or the lab cannot say). */
+export async function findSharedIdea(name: string): Promise<(NamedIdea & { description: string }) | null> {
+  const data = await call('alchemist_gift', { p_idea_key: ideaKey(name) })
+  const row: unknown = Array.isArray(data) ? data[0] : data
+  const { idea_name, idea_emoji, mix_description } = (typeof row === 'object' && row !== null ? row : {}) as Record<string, unknown>
+  if (typeof idea_name !== 'string' || typeof idea_emoji !== 'string' || typeof mix_description !== 'string') return null
+  return { name: idea_name, emoji: idea_emoji, description: mix_description }
+}

@@ -911,3 +911,115 @@
 .shelfListAfter {
   margin-top: var(--s-3);
 }
+
+/* A gift sits above the bench until it is kept or left */
+.gift {
+  margin-bottom: var(--s-4);
+  padding: var(--s-4);
+}
+.giftIdea {
+  padding: 10px 12px;
+  border: 2px solid var(--rind);
+  border-radius: var(--r-stamp);
+  background-color: var(--rind-wash);
+}
+.giftLink {
+  margin-top: var(--s-2);
+}
+.giftField {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 6px 10px;
+  border: 2px solid var(--rule-strong);
+  border-radius: var(--r-stamp);
+  background-color: var(--well);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--t-meta);
+}
+.giftField:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.company {
+  margin: var(--s-3) 0 0;
+  color: var(--ink-soft);
+  font-size: var(--t-meta);
+}
+
+/* The shared lab's map: five families down, three weights across, a mark for what has been made */
+.map {
+  width: 100%;
+  margin: 0 0 var(--s-4);
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: var(--t-meta);
+}
+.map th {
+  padding: 6px 4px;
+  color: var(--ink-soft);
+  font-weight: 700;
+  text-align: left;
+  vertical-align: top;
+}
+.map tbody th {
+  color: var(--ink);
+}
+.map tbody tr {
+  border-top: 2px solid var(--rule);
+}
+.map td {
+  padding: 8px 10px 8px 4px;
+  vertical-align: top;
+}
+.marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-height: 12px;
+}
+.mark {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--ink-soft);
+  border-radius: 50%;
+}
+.markYours {
+  border-color: var(--rind);
+  background-color: var(--rind);
+}
+.markNone {
+  width: 10px;
+  height: 2px;
+  margin-top: 4px;
+  background-color: var(--rule-strong);
+}
+.latest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.latestIdea {
+  padding: 4px 10px;
+  border: 2px solid var(--rule);
+  border-radius: var(--r-stamp);
+  font-size: var(--t-small);
+}
+.map thead td {
+  width: 5.5rem;
+}
+.giftLink button {
+  font-size: var(--t-small);
+}
+/* On a phone the three weights share a narrow row, so each mark sits above its word */
+@media (max-width: 639px) {
+  .map thead .legendItem {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+}

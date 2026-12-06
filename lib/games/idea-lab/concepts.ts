@@ -9,6 +9,8 @@ export interface Concept {
   /** What kind of idea it is and how it sits, once the shared lab has sorted it. Typed in ./traits. */
   family?: 'feeling' | 'bond' | 'character' | 'force' | 'insight'
   weight?: 'light' | 'bittersweet' | 'heavy'
+  /** Another player handed this idea over by link; it was not made at this bench. */
+  gifted?: boolean
 }
 
 export interface Combination {

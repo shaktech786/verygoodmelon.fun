@@ -7,6 +7,7 @@ import { TOOLS, toolConcept, toolOf } from '@/lib/games/idea-lab/tools'
 import { SORTING_FROM_IDEAS, familySets, stillToFind, unsorted } from '@/lib/games/idea-lab/sets'
 import { WEIGHTS, describeTraits, traitsOf, type Weight } from '@/lib/games/idea-lab/traits'
 import { Icon } from '@/components/seedpress/icons/Icon'
+import { GiftLink } from './GiftLink'
 import { cn } from '@/lib/utils/cn'
 import styles from '../IdeaLab.module.css'
 
@@ -127,6 +128,9 @@ export function IdeaCabinet({ discoveries, combinations, concepts, wide }: IdeaC
                   Made from <span aria-hidden="true">{recipe[0].emoji} </span>{recipe[0].name} and <span aria-hidden="true">{recipe[1].emoji} </span>{recipe[1].name}
                 </p>
               )}
+              {concept.gifted && !recipe && <p className={styles.made}>A gift from another player.</p>}
+              {/* A gold is found by answering its riddle, so it is the one kind of idea that cannot be handed over */}
+              {!gold && <GiftLink name={concept.name} />}
             </>
           )}
         </div>

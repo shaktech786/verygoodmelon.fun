@@ -26,8 +26,11 @@ import { LetterScene } from '@/components/games/idea-lab/LetterScene'
 import { IdeaCabinet } from '@/components/games/idea-lab/IdeaCabinet'
 import { DailyRiddle } from '@/components/games/idea-lab/DailyRiddle'
 import {
-  DAILY_FROM_IDEAS, afterMix, dailyLevel, dayKey, freshDaily, namedClue, parseDaily, riddleFor, type DailyState,
+  DAILY_FROM_IDEAS, afterMix, companySentence, dailyLevel, dayKey, freshDaily, namedClue, parseDaily, riddleFor, type DailyState,
 } from '@/lib/games/idea-lab/daily'
+import { GIFT_PARAM, giftFrom, giftSlug, giftedConcept, parseGift, type GiftedIdea } from '@/lib/games/idea-lab/gift'
+import { GiftCard } from '@/components/games/idea-lab/GiftCard'
+import { WorldMap } from '@/components/games/idea-lab/WorldMap'
 import { Icon } from '@/components/seedpress/icons/Icon'
 
 interface CombinationResult {
@@ -55,6 +58,8 @@ const PROGRESS_KEY = 'ideaLab_progress'
 const FIRST_MIXES_KEY = 'ideaLab_firstMixes'
 const SEEN_TOOLS_KEY = 'ideaLab_tools'
 const DAILY_KEY = 'ideaLab_daily'
+// The day this browser's answer was last counted among the day's solvers. Kept through a reset, so starting again never counts twice.
+const DAILY_TOLD_KEY = 'ideaLab_dailyTold'
 const NEW_HIGHLIGHT_MS = 2000
 const RESET_BUTTON_ID = 'idea-lab-reset'
 // From this width the bench and riddles sit in their own column beside the concepts.
@@ -153,6 +158,36 @@ function standingOf(result: CombinationResult): { lead: string; sentence: string
   return null
 }
 
+const asSolvers = (value: unknown, day: string): number | null => {
+  const { day: answeredFor, solvers } = (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>
+  return answeredFor === day && typeof solvers === 'number' && Number.isInteger(solvers) && solvers >= 0 ? solvers : null
+}
+
+/** How many players have answered the day's riddle; null when the shared lab cannot say, or answers for another day. */
+async function askForSolvers(day: string): Promise<number | null> {
+  const response = await fetch('/api/idea-lab/daily', { signal: AbortSignal.timeout(REPLY_TIMEOUT_MS) })
+  return response.ok ? asSolvers(await response.json(), day) : null
+}
+
+/** Tells the shared lab this player has answered the day's riddle, and hears back how many have now. */
+async function tellDailySolved(day: string, pair: readonly [string, string]): Promise<number | null> {
+  const response = await fetch('/api/idea-lab/daily', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ day, concept1: pair[0], concept2: pair[1] }),
+    signal: AbortSignal.timeout(REPLY_TIMEOUT_MS),
+  })
+  return response.ok ? asSolvers(await response.json(), day) : null
+}
+
+/** The idea a gift link names, or null when it names none that can be given. */
+async function askForGift(name: string): Promise<GiftedIdea | null> {
+  const response = await fetch(`/api/idea-lab/gift?${GIFT_PARAM}=${encodeURIComponent(giftSlug(name))}`, {
+    signal: AbortSignal.timeout(REPLY_TIMEOUT_MS),
+  })
+  return response.ok ? parseGift(await response.json()) : null
+}
+
 async function askForCombination(first: string, second: string): Promise<CombineReply> {
   const response = await fetch('/api/idea-lab/combine', {
     method: 'POST',
@@ -209,6 +244,11 @@ export default function IdeaLab() {
   const [working, setWorking] = useState('Combining')
   // Today's riddle is read once the page is in the browser; until then there is no day to speak of
   const [daily, setDaily] = useState<DailyState | null>(null)
+  // How many players have answered today's riddle, and whether this browser's own answer is among them
+  const [solvers, setSolvers] = useState<number | null>(null)
+  const [dailyTold, setDailyTold] = useState(false)
+  // An idea another player sent by link, waiting to be kept or left
+  const [gift, setGift] = useState<GiftedIdea | 'missing' | null>(null)
   const [progress, setProgress] = useState<LabProgress>(DEFAULT_PROGRESS)
   const [selectedConcepts, setSelectedConcepts] = useState<Concept[]>([])
   const [isCombining, setIsCombining] = useState(false)
@@ -265,6 +305,7 @@ export default function IdeaLab() {
     const savedFirstMixes = parseFirstMixes(localStorage.getItem(FIRST_MIXES_KEY))
     const savedSeenTools = parseFirstMixes(localStorage.getItem(SEEN_TOOLS_KEY))
     const savedDaily = parseDaily(localStorage.getItem(DAILY_KEY), dayKey(new Date()))
+    const savedDailyTold = localStorage.getItem(DAILY_TOLD_KEY) === JSON.stringify(savedDaily.day)
     // The site header is sticky, so the phone bench has to stop just below it.
     const headerHeight = document.querySelector('header')?.getBoundingClientRect().height
 
@@ -274,6 +315,7 @@ export default function IdeaLab() {
       setFirstMixes(savedFirstMixes)
       setSeenTools(savedSeenTools)
       setDaily(savedDaily)
+      setDailyTold(savedDailyTold)
       setProgress(savedProgress)
       if (headerHeight) setStickyTop(Math.round(headerHeight))
       if (savedDiscoveries.length > 0 || Object.keys(savedCombinations).length > 0) {
@@ -289,6 +331,37 @@ export default function IdeaLab() {
     query.addEventListener('change', update)
     return () => query.removeEventListener('change', update)
   }, [])
+
+  // A gift link names one idea; the lab says whether there is such an idea to give
+  const askedForGift = useRef(false)
+  useEffect(() => {
+    const offered = giftFrom(window.location.search)
+    if (!offered || askedForGift.current) return
+    askedForGift.current = true
+    askForGift(offered).then(found => setGift(found ?? 'missing')).catch(() => setGift('missing'))
+  }, [])
+
+  /** An answer to today's riddle joins the day's count once, however often the page is opened afterwards. */
+  const countDailyAnswer = (day: string) => {
+    tellDailySolved(day, riddleFor(day).pair).then((count) => {
+      if (count === null) return
+      setSolvers(count)
+      setDailyTold(true)
+      save(DAILY_TOLD_KEY, day)
+    }).catch(() => {})
+  }
+
+  // Once the riddle is in view, the lab says how many players have answered it today
+  const dailyDay = dailyOpen && daily ? daily.day : null
+  const dailyUncounted = Boolean(daily?.solved) && !dailyTold
+  const askedForSolvers = useRef<string | null>(null)
+  useEffect(() => {
+    if (!dailyDay || askedForSolvers.current === dailyDay) return
+    askedForSolvers.current = dailyDay
+    // An answer the lab never heard about, on a flaky connection say, is counted now
+    if (dailyUncounted) countDailyAnswer(dailyDay)
+    else askForSolvers(dailyDay).then(count => setSolvers(current => current ?? count)).catch(() => {})
+  }, [dailyDay, dailyUncounted])
 
   // Once the cabinet sorts by family, any idea a mix or a tool made up is sorted by the shared lab, once for every player
   const askedForTraits = useRef(new Set<string>())
@@ -430,7 +503,10 @@ export default function IdeaLab() {
     const next = afterMix(daily, riddle, concept1.name, concept2.name)
     setDaily(next)
     save(DAILY_KEY, next)
-    if (next.solved) return `Today’s riddle is answered: ${riddle.answer}.`
+    if (next.solved) {
+      if (!dailyTold) countDailyAnswer(next.day)
+      return `Today’s riddle is answered: ${riddle.answer}.`
+    }
     if (dailyLevel(next) === dailyLevel(daily)) return ''
     return dailyLevel(next) === 2
       ? `Today’s riddle now names its ingredients: ${namedClue(riddle)}`
@@ -624,10 +700,40 @@ export default function IdeaLab() {
     pendingFocus.current = 'concepts'
   }
 
+  /** A gift is answered once: kept or left, the link stops offering it, so a reload does not ask again. */
+  const closeGift = () => {
+    setGift(null)
+    const url = new URL(window.location.href)
+    url.searchParams.delete(GIFT_PARAM)
+    window.history.replaceState(window.history.state, '', url)
+    pendingFocus.current = 'concepts'
+  }
+
+  const giftOwned = gift !== null && gift !== 'missing' && concepts.some(c => c.name.toLowerCase() === gift.name.toLowerCase())
+
+  const keepGift = () => {
+    if (!gift || gift === 'missing' || giftOwned) return
+    const given = giftedConcept(gift)
+    const updated = [...discoveries, given]
+    setDiscoveries(updated)
+    save(STORAGE_KEY, updated)
+    setNewConceptId(given.id)
+    setActiveConceptId(given.id)
+    setShowIntro(false)
+    setAnnouncement([
+      `${given.name} is now in your concepts.`,
+      ...newlyWhole(discoveries, updated).map(wholeAnnouncement),
+    ].join(' '))
+    closeGift()
+  }
+
+  const giftCard = gift && <GiftCard gift={gift} owned={giftOwned} onKeep={keepGift} onClose={closeGift} />
+
   if (showIntro) {
     return (
       <div className={styles.intro}>
         <div className={styles.introBody}>
+          {giftCard}
           <Icon name="flask" size={48} className={styles.flask} />
           <p className={styles.introLead}>
             Seven of them are gold, each hidden behind a riddle, and the heaviest feelings are often the way there.
@@ -765,6 +871,8 @@ export default function IdeaLab() {
             }}
           />
         </div>
+
+        {giftCard}
 
         {letterWork !== null && (
           <LetterScene
@@ -912,6 +1020,9 @@ export default function IdeaLab() {
               concepts={concepts}
               wide={wide}
             />
+
+            {/* The map of what everyone has made arrives with the families it is drawn by */}
+            {isSorting(discoveries) && <WorldMap discoveries={discoveries} />}
           </div>
 
           {/* In the wide layout this column keeps the bench and the riddles beside whatever concept the player is looking at. */}
@@ -939,7 +1050,9 @@ export default function IdeaLab() {
               tabIndex={wide ? 0 : undefined}
               data-shelf-scroll
             >
-              {daily && dailyOpen && <DailyRiddle riddle={riddleFor(daily.day)} state={daily} />}
+              {daily && dailyOpen && (
+                <DailyRiddle riddle={riddleFor(daily.day)} state={daily} company={companySentence(solvers, daily.solved && dailyTold)} />
+              )}
               <GoldShelf
                 ref={shelfHeadingRef}
                 work={progress.work}

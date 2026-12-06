@@ -113,6 +113,14 @@ export default function PrivacyPage() {
             your browser.
           </li>
           <li>
+            <Term>What players of The Alchemist share.</Term> When you answer the day&rsquo;s
+            riddle we add one to that day&rsquo;s count of players who have, and nothing else. The
+            map in the shared lab is drawn from how many ideas players have made of each kind,
+            with the names of the newest few: ideas, never people. A gift link holds only the name
+            of the idea being given. It does not say who sent it, and opening one tells us nothing
+            about who did.
+          </li>
+          <li>
             <Term>Requests for a new thinker.</Term> Your name, email address, and the details of
             your request, so we can reply. You will receive a confirmation email.
           </li>
