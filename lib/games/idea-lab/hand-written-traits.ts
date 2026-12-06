@@ -64,4 +64,9 @@ export const HAND_WRITTEN_TRAITS: Record<string, `${Family} ${Weight}`> = {
   Introspection: 'insight bittersweet', Paradox: 'insight bittersweet', Conscience: 'insight bittersweet',
   Hindsight: 'insight bittersweet', Reality: 'insight bittersweet',
   Mortality: 'insight heavy',
+
+  // The third Work's golds, each made by a tool
+  Remembrance: 'feeling bittersweet', Care: 'character light', Presence: 'feeling light',
+  Companionship: 'bond light', 'Showing Up': 'character light', 'Sympathetic Joy': 'feeling light',
+  Ease: 'feeling light',
 }

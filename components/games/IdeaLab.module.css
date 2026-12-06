@@ -180,8 +180,9 @@
   line-height: 1.2;
 }
 
+/* A floor, not a fixed height: a long name such as "Sympathetic Joy" takes a second line without losing its picture. */
 .equationWide {
-  height: 6rem;
+  min-height: 6rem;
 }
 
 .sign {
@@ -250,11 +251,16 @@
   max-width: 100%;
   padding-inline: 4px;
   overflow-wrap: anywhere;
+  hyphens: auto;
   font-size: var(--t-meta);
   font-weight: 700;
 }
 
 .cellNameCompact {
+  font-size: 0.75rem;
+}
+
+.cellNameLong {
   font-size: 0.75rem;
 }
 
@@ -760,6 +766,23 @@
   border: 2px solid var(--brass);
   border-radius: var(--r-stamp);
   background-color: color-mix(in srgb, var(--brass) 14%, var(--sheet));
+}
+
+/* Today's riddle sits above the golds. Answered, it is a finished card in rind: done, and not a gold. */
+.daily {
+  margin-bottom: var(--s-4);
+}
+
+.dailySolved {
+  padding: 10px 12px;
+  border: 2px solid var(--rind);
+  border-radius: var(--r-stamp);
+  background-color: var(--rind-wash);
+}
+
+.dailySolved .riddle {
+  margin-bottom: var(--s-2);
+  font-weight: 400;
 }
 
 .goldName {

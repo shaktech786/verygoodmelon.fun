@@ -221,8 +221,28 @@ export function findKnownCombination(first: string, second: string): Combination
   return KNOWN_BY_SORTED_KEY.get(comboKey(first, second))
 }
 
+/**
+ * What a tool makes of one idea, where that is written by hand: the golds of the third Work, which no
+ * mix can make. Keyed "tool>idea". Any other use of a tool is answered by the shared lab.
+ */
+const KNOWN_TRANSFORMS: Record<string, Combination> = {
+  'age>grief': { name: 'Remembrance', emoji: '🖼️', description: 'It does not leave. It learns to sit beside you instead of on you.' },
+  'distill>perfectionism': { name: 'Care', emoji: '🤲', description: 'Under the impossible standard, someone who minds how it turns out.' },
+  'invert>anxiety': { name: 'Presence', emoji: '🧘', description: 'Tomorrow is still coming. You have simply stopped living there.' },
+  'age>passion': { name: 'Companionship', emoji: '🫖', description: 'The fire burns lower, and warms the whole room.' },
+  'distill>devotion': { name: 'Showing Up', emoji: '🚪', description: 'Take away the vows and this is left: you came back again.' },
+  'invert>jealousy': { name: 'Sympathetic Joy', emoji: '🥂', description: 'Someone else’s good news, landing in you as good news.' },
+  'invert>insecurity': { name: 'Ease', emoji: '🍃', description: 'The ground under you, no longer something you have to check.' },
+}
+
+/** The hand-written result of a tool used on an idea, if there is one. */
+export function findKnownTransform(tool: string, idea: string): Combination | undefined {
+  return KNOWN_TRANSFORMS[`${tool}>${idea.trim().toLowerCase()}`]
+}
+
 const KNOWN_BY_NAME = new Map<string, Combination>(
-  Object.values(KNOWN_COMBINATIONS).map(combination => [combination.name.toLowerCase(), combination])
+  [...Object.values(KNOWN_COMBINATIONS), ...Object.values(KNOWN_TRANSFORMS)]
+    .map(combination => [combination.name.toLowerCase(), combination])
 )
 
 /** The hand-written result with this name, so an open-ended mix that lands on it is the same concept. */
@@ -237,4 +257,5 @@ export function findKnownResult(name: string): Combination | undefined {
 export const HAND_WRITTEN_NAMES: readonly string[] = [
   ...BASE_CONCEPTS.map(concept => concept.name),
   ...new Set(Object.values(KNOWN_COMBINATIONS).map(combination => combination.name)),
+  ...Object.values(KNOWN_TRANSFORMS).map(combination => combination.name),
 ]

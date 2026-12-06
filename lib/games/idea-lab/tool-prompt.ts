@@ -13,7 +13,7 @@ Name that thing. It must be simpler and more basic than "${idea}", something "${
   // the honest answer is that time ripens about as often as it wears down, and each idea has an ending of its own.
   age: idea => `"${idea}" is being aged: given many years.
 
-Name what it honestly turns into after a long time has passed. Time is not kind or cruel. It ripens some ideas (a crush into companionship), settles some (grief into remembrance), hardens some (a grudge into bitterness) and wears some out. Choose the ending that fits this particular idea, and let a light idea ripen at least as often as it sours.
+Name what it honestly turns into after a long time has passed. Time is not kind or cruel. It ripens some ideas (a crush into companionship), settles some (heartbreak into tenderness), hardens some (a grudge into bitterness) and wears some out. Choose the ending that fits this particular idea, and let a light idea ripen at least as often as it sours.
 
 The answer must belong to this idea alone: never a general ending such as Isolation, Regret, Exhaustion, Absence, Emptiness or Stagnation, which could follow from almost anything. Never a synonym.`,
 
@@ -31,12 +31,12 @@ const EXAMPLES: Record<ToolId, readonly string[]> = {
   age: [
     'Infatuation = Familiarity: "The dazzle wears off and what is left is someone you know by heart."',
     'Grudge = Bitterness: "Carried long enough, it stops being about them and starts being you."',
-    'Grief = Remembrance: "It does not leave. It learns to sit beside you instead of on you."',
+    'Heartbreak = Tenderness: "It stops being a wound and becomes the reason you are careful with people."',
     'Curiosity = Expertise: "Ask the same kind of question for years and one day people start asking you."',
   ],
   invert: [
     'Trust = Suspicion: "The same attention, with the warmth taken out."',
-    'Loneliness = Companionship: "The room is no bigger. You are simply not a stranger in it."',
+    'Loneliness = Company: "The room is no bigger. You are simply not a stranger in it."',
     'Order = Chaos: "Everything the plan left out, arriving at once."',
   ],
 }

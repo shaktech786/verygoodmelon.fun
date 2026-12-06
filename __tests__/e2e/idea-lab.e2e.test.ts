@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { test, expect, type Page, type Route } from '@playwright/test'
 import { expectOneGo } from './helpers/design'
+import { dayKey, riddleFor } from '../../lib/games/idea-lab/daily'
 
 /**
  * The Alchemist (Idea Lab): pick two concepts and discover what they make together.
@@ -90,8 +91,22 @@ async function axeViolations(page: Page): Promise<string[]> {
   })
 }
 
+/** A day whose riddle has the given answer, so a test knows which riddle the page will show. */
+function dayOf(answer: string): string {
+  for (let offset = 0; offset < 60; offset++) {
+    const day = dayKey(new Date(Date.UTC(2026, 11, 1 + offset)))
+    if (riddleFor(day).answer === answer) return day
+  }
+  throw new Error(`No day has ${answer} for its riddle`)
+}
+
+// Every test runs on a day whose riddle hides a pair none of them happens to mix (Knowledge and Self)
+const QUIET_DAY = dayOf('Introspection')
+const atNoon = (day: string) => new Date(`${day}T12:00:00Z`)
+
 test.beforeEach(async ({ page }) => {
   await quietBackground(page)
+  await page.clock.setFixedTime(atNoon(QUIET_DAY))
 })
 
 test('a first-time player discovers, goes deeper, and keeps it all after a reload', async ({ page }) => {
@@ -763,7 +778,7 @@ test.describe('first finds', () => {
 const TOOL_TABLE: Record<string, { name: string; emoji: string; description: string }> = {
   'distill>jealousy': { name: 'Wanting', emoji: '🫴', description: 'Under the watching, a wish to be chosen.' },
   'distill>love': { name: 'Attention', emoji: '👀', description: 'Before anything else, it is noticing someone.' },
-  'invert>jealousy': { name: 'Trust', emoji: '🤲', description: 'The same closeness, with the grip let go.' },
+  'invert>grief': { name: 'Trust', emoji: '🤲', description: 'The same closeness, with the grip let go.' },
 }
 
 /** A tool's answers, from TOOL_TABLE; a use listed in `refuse` is turned away, and `firsts` are first tries. */
@@ -883,7 +898,7 @@ test.describe('tools', () => {
     expect(used).toEqual([])
 
     // Trust is already on the shelf, so the tool has found the way to an idea the player owns
-    await concept(page, 'Jealousy').click()
+    await concept(page, 'Grief').click()
     await expect(announcement(page)).toContainText('Trust, already in your concepts.')
 
     await tool(page, 'Distill').click()
@@ -1022,6 +1037,126 @@ test.describe('families', () => {
     await combine(page, 'Love', 'Fear')
     await expect(announcement(page)).toContainText('New discovery: Jealousy.')
     await expect(family(page, 'Feelings').getByRole('button')).toHaveCount(2)
+  })
+})
+
+const daily = (page: Page) => page.getByRole('region', { name: 'Today’s riddle' })
+
+test.describe('the daily riddle', () => {
+  test('waits until a new player has made three ideas, then shows the riddle the day gives everyone', async ({ page }) => {
+    await mockCombine(page)
+    await startLab(page)
+    await expect(daily(page)).toHaveCount(0)
+
+    await combine(page, 'Love', 'Fear')
+    await combine(page, 'Time', 'Death')
+    await expect(announcement(page)).toContainText('New discovery: Legacy.')
+    await expect(daily(page)).toHaveCount(0)
+    await combine(page, 'Hope', 'Fear')
+    await expect(announcement(page)).toContainText('Gold: Courage')
+
+    await expect(daily(page)).toContainText('A lamp carried down into your own cellar.')
+    await expect(daily(page)).toContainText('One riddle a day, the same for everyone.')
+    await expect(daily(page).getByText('Plainer:')).toHaveCount(0)
+    await settled(page)
+    expect(await axeViolations(page)).toEqual([])
+  })
+
+  test('answering it is said, kept for the day, and tomorrow brings another', async ({ page }) => {
+    await mockCombine(page)
+    await seed(page, { ideaLab_discoveries: asDiscoveries(['Jealousy', 'Legacy', 'Trust']) })
+    await page.goto('/games/idea-lab')
+    await expect(daily(page)).toContainText('A lamp carried down into your own cellar.')
+
+    await combine(page, 'Self', 'Knowledge')
+    await expect(announcement(page)).toContainText('New discovery: Introspection.')
+    await expect(announcement(page)).toContainText('Today’s riddle is answered: Introspection.')
+    await expect(daily(page)).toContainText('Answered. Everyone has this riddle today, and a new one comes tomorrow.')
+    await expect(daily(page)).toContainText('Turning the mind inward to examine itself.')
+
+    await page.reload()
+    await expect(daily(page)).toContainText('Answered.')
+
+    const tomorrow = dayKey(new Date(atNoon(QUIET_DAY).getTime() + 86_400_000))
+    await page.clock.setFixedTime(atNoon(tomorrow))
+    await page.reload()
+    await expect(daily(page)).toContainText(riddleFor(tomorrow).riddle)
+    await expect(daily(page)).not.toContainText('Answered.')
+  })
+
+  test('it grows plainer after a few mixes without the answer, then names its two ideas, and never counts', async ({ page }) => {
+    await mockCombine(page)
+    await seed(page, { ideaLab_discoveries: asDiscoveries(['Jealousy', 'Legacy', 'Trust']) })
+    await page.goto('/games/idea-lab')
+    const pairs = [['Order', 'Fear'], ['Chaos', 'Order'], ['Love', 'Death'], ['Time', 'Hope'], ['Love', 'Time'], ['Fear', 'Time'], ['Truth', 'Self'], ['Death', 'Hope']]
+
+    for (const [a, b] of pairs.slice(0, 3)) await combine(page, a, b)
+    await expect(daily(page).getByText('Plainer:')).toHaveCount(0)
+    await combine(page, pairs[3][0], pairs[3][1])
+    await expect(announcement(page)).toContainText('Today’s riddle has grown plainer: Learning, pointed inward.')
+    await expect(daily(page)).toContainText('Plainer: Learning, pointed inward.')
+
+    for (const [a, b] of pairs.slice(4)) await combine(page, a, b)
+    await expect(announcement(page)).toContainText('Today’s riddle now names its ingredients: Knowledge and Self.')
+    await expect(daily(page)).toContainText('Ingredients: Knowledge and Self.')
+    await expect(daily(page)).not.toContainText(/\d/)
+  })
+})
+
+test.describe('the third Work', () => {
+  const HEAVY = ['Grief', 'Perfectionism', 'Anxiety', 'Passion', 'Devotion', 'Jealousy', 'Insecurity']
+  const MORE = ['Trust', 'Wisdom', 'Legacy', 'Patience', 'Empathy']
+
+  test('begins after the second, asks for a tool on one idea, and ends with a letter of its own', async ({ page }) => {
+    await mockCombine(page)
+    const used = await mockTools(page)
+    await seed(page, {
+      ideaLab_discoveries: [
+        ...asDiscoveries([...FIRST_WORK, ...SECOND_WORK, ...HEAVY, ...MORE]),
+        { id: 'equanimity', name: 'Equanimity', emoji: '⚖️', description: 'An answer from before the third Work was written.' },
+      ],
+      // A player who turned Anxiety over before the third Work existed still reaches its gold
+      ideaLab_combinations: { 'anxiety+tool:invert': 'equanimity' },
+      ideaLab_progress: { work: 1, triesSinceClue: 0, hints: [0, 0, 0, 0, 0, 0, 0] },
+      ideaLab_tools: ['distill', 'age', 'invert'],
+    })
+    await page.goto('/games/idea-lab')
+    await expect(shelf(page)).toContainText('The Second Work is complete')
+
+    await shelf(page).getByRole('button', { name: 'Begin the Third Work' }).click()
+    await expect(announcement(page)).toHaveText('The Third Work begins. Seven new riddles are on the shelf, and each one needs a tool.')
+    await expect(shelf(page).getByRole('heading', { level: 2 })).toHaveText('The Third Work: seven golds no mix can make')
+    await expect(shelf(page)).toContainText('The broken heart, after the clock has gone round and round.')
+
+    await tool(page, 'Age').click()
+    await concept(page, 'Grief').click()
+    await expect(announcement(page)).toContainText('Gold: Remembrance. It answers: The broken heart, after the clock has gone round and round.')
+
+    const recipes: [string, string][] = [
+      ['Distill', 'Perfectionism'], ['Invert', 'Anxiety'], ['Age', 'Passion'], ['Distill', 'Devotion'], ['Invert', 'Jealousy'],
+    ]
+    for (const [toolName, idea] of recipes) {
+      await tool(page, toolName).click()
+      await concept(page, idea).click()
+      await expect(announcement(page)).toContainText('Gold: ')
+    }
+    await expect(concept(page, 'Presence')).toBeVisible()
+
+    await concept(page, 'Insecurity').click()
+    await tool(page, 'Invert').click()
+    await expect(announcement(page)).toContainText('Gold: Ease.')
+    await expect(announcement(page)).toContainText('The Third Work is complete. A letter has been written for you.')
+    // The golds of the third Work are written by hand: no tool was sent anywhere to be worked out
+    expect(used).toEqual([])
+
+    const letter = page.getByRole('region', { name: 'The Third Work', exact: true })
+    await expect(letter).toContainText('This time you brought tools')
+    await expect(letter).toContainText('you found Remembrance, which is grief that has learned to sit beside you.')
+    await expect(letter).toContainText('Each of these you made yourself, with a tool and one idea.')
+    await expect(letter.getByRole('button', { name: /^Begin/ })).toHaveCount(0)
+    await letter.getByRole('button', { name: 'Keep wandering' }).click()
+    await expect(shelf(page)).toContainText('The Third Work is complete')
+    await expect(shelf(page).getByRole('button', { name: 'Read the letter from the Third Work' })).toBeVisible()
   })
 })
 

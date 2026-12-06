@@ -9,8 +9,8 @@ import { QuietButton } from '@/components/seedpress/QuietButton'
 import { IconStamp } from '@/components/seedpress/IconStamp'
 import { cn } from '@/lib/utils/cn'
 import styles from './IdeaLab.module.css'
-import { BASE_CONCEPTS, findKnownCombination, type Concept } from '@/lib/games/idea-lab/concepts'
-import { WORK_TITLES, goldsFor, isGolden, type GoldenIdea } from '@/lib/games/idea-lab/golds'
+import { BASE_CONCEPTS, findKnownCombination, findKnownTransform, type Concept } from '@/lib/games/idea-lab/concepts'
+import { BEGIN_ANNOUNCEMENTS, WORKS, WORK_TITLES, goldsFor, isGolden, type GoldenIdea } from '@/lib/games/idea-lab/golds'
 import {
   DEFAULT_PROGRESS, afterCombination, beginNextWork, parseCombinations, parseDiscoveries, parseFirstMixes, parseProgress,
   type LabProgress,
@@ -24,6 +24,10 @@ import { useSense } from '@/lib/design/sense'
 import { FRESH_GOLD_ID, GoldShelf } from '@/components/games/idea-lab/GoldShelf'
 import { LetterScene } from '@/components/games/idea-lab/LetterScene'
 import { IdeaCabinet } from '@/components/games/idea-lab/IdeaCabinet'
+import { DailyRiddle } from '@/components/games/idea-lab/DailyRiddle'
+import {
+  DAILY_FROM_IDEAS, afterMix, dailyLevel, dayKey, freshDaily, namedClue, parseDaily, riddleFor, type DailyState,
+} from '@/lib/games/idea-lab/daily'
 import { Icon } from '@/components/seedpress/icons/Icon'
 
 interface CombinationResult {
@@ -39,6 +43,8 @@ interface CombinationResult {
   firstMix?: boolean
   /** The tool that made it, when it was not a mix of two ideas. */
   tool?: Tool
+  /** What this mix did to today's riddle, said after the result. */
+  daily?: string
 }
 
 type FocusTarget = 'concepts' | 'letter' | 'shelf'
@@ -48,6 +54,7 @@ const COMBINATIONS_KEY = 'ideaLab_combinations'
 const PROGRESS_KEY = 'ideaLab_progress'
 const FIRST_MIXES_KEY = 'ideaLab_firstMixes'
 const SEEN_TOOLS_KEY = 'ideaLab_tools'
+const DAILY_KEY = 'ideaLab_daily'
 const NEW_HIGHLIGHT_MS = 2000
 const RESET_BUTTON_ID = 'idea-lab-reset'
 // From this width the bench and riddles sit in their own column beside the concepts.
@@ -200,6 +207,8 @@ export default function IdeaLab() {
   const [firstMixes, setFirstMixes] = useState<string[]>([])
   const [seenTools, setSeenTools] = useState<string[]>([])
   const [working, setWorking] = useState('Combining')
+  // Today's riddle is read once the page is in the browser; until then there is no day to speak of
+  const [daily, setDaily] = useState<DailyState | null>(null)
   const [progress, setProgress] = useState<LabProgress>(DEFAULT_PROGRESS)
   const [selectedConcepts, setSelectedConcepts] = useState<Concept[]>([])
   const [isCombining, setIsCombining] = useState(false)
@@ -236,12 +245,14 @@ export default function IdeaLab() {
   const goldFound = goldFoundIn(discoveries)
   const workComplete = (work: number) =>
     goldsFor(work).every(gold => discoveries.some(c => c.name.toLowerCase() === gold.name.toLowerCase()))
-  const completedWorks = [0, 1].filter(work => work <= progress.work && workComplete(work))
-  const canBeginNextWork = progress.work === 0 && workComplete(0)
+  const completedWorks = WORKS.map((_, work) => work).filter(work => work <= progress.work && workComplete(work))
+  const canBeginNextWork = progress.work < WORKS.length - 1 && workComplete(progress.work)
   const firstWorkDoneIn = (list: Concept[]) =>
     goldsFor(0).every(gold => list.some(c => c.name.toLowerCase() === gold.name.toLowerCase()))
   const tools = arrivedTools(discoveries.length, firstWorkDoneIn(discoveries))
   const toolHint = nextToolHint(discoveries.length, firstWorkDoneIn(discoveries))
+  // The daily riddle waits until a new player has made a few ideas; once answered it stays in view for the day
+  const dailyOpen = daily !== null && (discoveries.length >= DAILY_FROM_IDEAS || daily.solved)
   // A tool the player has not picked up yet is pointed out, with a line on what it does
   const freshTool = tools.find(tool => !seenTools.includes(tool.id))
   // Tab lands on one concept only; the arrow keys move between them.
@@ -253,6 +264,7 @@ export default function IdeaLab() {
     const savedProgress = parseProgress(localStorage.getItem(PROGRESS_KEY))
     const savedFirstMixes = parseFirstMixes(localStorage.getItem(FIRST_MIXES_KEY))
     const savedSeenTools = parseFirstMixes(localStorage.getItem(SEEN_TOOLS_KEY))
+    const savedDaily = parseDaily(localStorage.getItem(DAILY_KEY), dayKey(new Date()))
     // The site header is sticky, so the phone bench has to stop just below it.
     const headerHeight = document.querySelector('header')?.getBoundingClientRect().height
 
@@ -261,6 +273,7 @@ export default function IdeaLab() {
       setCombinations(savedCombinations)
       setFirstMixes(savedFirstMixes)
       setSeenTools(savedSeenTools)
+      setDaily(savedDaily)
       setProgress(savedProgress)
       if (headerHeight) setStickyTop(Math.round(headerHeight))
       if (savedDiscoveries.length > 0 || Object.keys(savedCombinations).length > 0) {
@@ -368,6 +381,7 @@ export default function IdeaLab() {
     setLastResult(result)
     setAnnouncement([
       announcementFor(result),
+      result.daily ?? '',
       hint,
       completes ? `${WORK_TITLES[progress.work]} is complete. A letter has been written for you.` : '',
       arrived ? `A new tool has arrived: ${arrived.name}. ${arrived.does}` : '',
@@ -409,12 +423,29 @@ export default function IdeaLab() {
     combineConcepts(selectedConcepts[0], concept)
   }
 
+  /** What mixing these two does to today's riddle, kept at once; the words are for the live region. */
+  const mixForDaily = (concept1: Concept, concept2: Concept): string => {
+    if (!daily || daily.solved || !dailyOpen) return ''
+    const riddle = riddleFor(daily.day)
+    const next = afterMix(daily, riddle, concept1.name, concept2.name)
+    setDaily(next)
+    save(DAILY_KEY, next)
+    if (next.solved) return `Today’s riddle is answered: ${riddle.answer}.`
+    if (dailyLevel(next) === dailyLevel(daily)) return ''
+    return dailyLevel(next) === 2
+      ? `Today’s riddle now names its ingredients: ${namedClue(riddle)}`
+      : `Today’s riddle has grown plainer: ${riddle.plainer}`
+  }
+
   const combineConcepts = async (concept1: Concept, concept2: Concept) => {
     // One of the two may be a tool, in which case it works on the other
     const tool = toolOf(concept1) ?? toolOf(concept2)
     const subject = toolOf(concept1) ? concept2 : concept1
+    const dailyNote = tool ? '' : mixForDaily(concept1, concept2)
+    // A tool's hand-written work comes before anything remembered: the third Work's golds are always made the same way
+    const writtenByTool = tool ? findKnownTransform(tool.id, subject.name) : undefined
     const cachedId = combinations[getComboKey(concept1, concept2)]
-    const cached = cachedId ? concepts.find(c => c.id === cachedId) : undefined
+    const cached = cachedId && !writtenByTool ? concepts.find(c => c.id === cachedId) : undefined
     if (cached) {
       settle({
         name: cached.name,
@@ -424,6 +455,7 @@ export default function IdeaLab() {
         found: cached.found,
         firstMix: firstMixes.includes(getComboKey(concept1, concept2)),
         tool,
+        daily: dailyNote,
       }, discoveries)
       return
     }
@@ -434,7 +466,7 @@ export default function IdeaLab() {
 
     try {
       // The hand-written pairs are answered here, so they still work on a flaky connection
-      const written = tool ? undefined : findKnownCombination(concept1.name, concept2.name)
+      const written = tool ? writtenByTool : findKnownCombination(concept1.name, concept2.name)
       const data: CombineReply = written
         ?? (tool ? await askForTransform(tool, subject.name) : await askForCombination(concept1.name, concept2.name))
       if (typeof data?.name !== 'string' || !data.name.trim()) {
@@ -459,6 +491,7 @@ export default function IdeaLab() {
           found: existingConcept.found,
           firstMix,
           tool,
+          daily: dailyNote,
         }, discoveries)
         return
       }
@@ -475,7 +508,7 @@ export default function IdeaLab() {
       rememberCombination(concept1, concept2, newConcept.id)
       setNewConceptId(newConcept.id)
       const gold = golds.find(g => g.name.toLowerCase() === name.toLowerCase())
-      settle({ name, emoji, description, status: 'new', riddle: gold?.riddles[0], firstMix, tool }, updatedDiscoveries)
+      settle({ name, emoji, description, status: 'new', riddle: gold?.riddles[0], firstMix, tool, daily: dailyNote }, updatedDiscoveries)
       // Only an idea the shared lab made has finders to count; the hand-written ones are everyone's
       if (!written) {
         const making = tool ? { tool: tool.id, concept: subject.name } : { concept1: concept1.name, concept2: concept2.name }
@@ -499,13 +532,13 @@ export default function IdeaLab() {
     }
   }
 
-  const beginSecondWork = () => {
+  const beginNextWorkNow = () => {
     updateProgress(beginNextWork(progress))
     setLetterWork(null)
     setLastResult(null)
     setSelectedConcepts([])
     setFreshClue(null)
-    setAnnouncement('The Second Work begins. Seven new riddles are on the shelf.')
+    setAnnouncement(BEGIN_ANNOUNCEMENTS[Math.min(progress.work + 1, WORKS.length - 1)])
     pendingFocus.current = 'shelf'
   }
 
@@ -564,10 +597,12 @@ export default function IdeaLab() {
     localStorage.removeItem(PROGRESS_KEY)
     localStorage.removeItem(FIRST_MIXES_KEY)
     localStorage.removeItem(SEEN_TOOLS_KEY)
+    localStorage.removeItem(DAILY_KEY)
     setDiscoveries([])
     setCombinations({})
     setFirstMixes([])
     setSeenTools([])
+    setDaily(current => (current ? freshDaily(current.day) : current))
     askedForTraits.current.clear()
     setProgress(DEFAULT_PROGRESS)
     setFreshClue(null)
@@ -648,14 +683,16 @@ export default function IdeaLab() {
           : null
 
   const emojiClass = (compact: boolean) => (compact ? styles.cellEmojiCompact : styles.cellEmoji)
-  const nameClass = (compact: boolean) => cn(styles.cellName, compact && styles.cellNameCompact)
+  // A long single word is set a little smaller, so it stays whole in a narrow cell
+  const nameClass = (compact: boolean, name: string) =>
+    cn(styles.cellName, compact && styles.cellNameCompact, !compact && name.split(/\s+/).some(word => word.length > 9) && styles.cellNameLong)
 
   const renderSlot = (concept: Concept | undefined, compact: boolean) => (
     <div className={cn(styles.cell, concept && styles.cellFilled)}>
       {concept ? (
         <>
           <span className={emojiClass(compact)} aria-hidden="true">{concept.emoji}</span>
-          <span className={nameClass(compact)}>{concept.name}</span>
+          <span className={nameClass(compact, concept.name)}>{concept.name}</span>
         </>
       ) : (
         <span className={styles.cellSoft}>Select</span>
@@ -673,7 +710,7 @@ export default function IdeaLab() {
       ) : lastResult ? (
         <>
           <span className={emojiClass(compact)} aria-hidden="true">{lastResult.emoji}</span>
-          <span className={nameClass(compact)}>{lastResult.name}</span>
+          <span className={nameClass(compact, lastResult.name)}>{lastResult.name}</span>
           {resultTag && <span className={cn(styles.cellTag, lastResult.status === 'known' && styles.cellTagSoft)}>{resultTag}</span>}
         </>
       ) : (
@@ -734,8 +771,8 @@ export default function IdeaLab() {
             ref={letterHeadingRef}
             work={letterWork}
             discoveries={discoveries}
-            canBeginNextWork={letterWork === 0 && canBeginNextWork}
-            onBeginNextWork={beginSecondWork}
+            canBeginNextWork={letterWork === progress.work && canBeginNextWork}
+            onBeginNextWork={beginNextWorkNow}
             onClose={closeLetter}
           />
         )}
@@ -902,6 +939,7 @@ export default function IdeaLab() {
               tabIndex={wide ? 0 : undefined}
               data-shelf-scroll
             >
+              {daily && dailyOpen && <DailyRiddle riddle={riddleFor(daily.day)} state={daily} />}
               <GoldShelf
                 ref={shelfHeadingRef}
                 work={progress.work}
@@ -913,7 +951,7 @@ export default function IdeaLab() {
                 completedWorks={completedWorks}
                 canBeginNextWork={canBeginNextWork}
                 onReadLetter={openLetter}
-                onBeginNextWork={beginSecondWork}
+                onBeginNextWork={beginNextWorkNow}
               />
             </div>
           </div>

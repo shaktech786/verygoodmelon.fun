@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { findKnownTransform } from '@/lib/games/idea-lab/concepts'
 import { MAX_NAME_WORDS, isConceptName, isHandWritten, makeIdea, pointsAtHarm, type MadeIdea } from '@/lib/games/idea-lab/make-idea'
 import { findSharedMix, ideaKey, saveSharedMix, toolKey } from '@/lib/games/idea-lab/shared-lab'
 import { GOLD_NAMES, buildToolPrompt } from '@/lib/games/idea-lab/tool-prompt'
@@ -30,10 +31,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'A tool and one concept are required' }, { status: 400 })
     }
 
+    // The third Work's golds are written by hand: the same answer always, with nobody asked
+    const written = findKnownTransform(tool, concept)
+    if (written) return NextResponse.json(written)
+
+    // A gold is only ever made by its own recipe, so a shared answer that is one is passed over
+    const notGold = <Idea extends { name: string }>(idea: Idea | null) => (idea && !GOLD_KEYS.has(ideaKey(idea.name)) ? idea : null)
+
     const shareable = concept.trim().split(/\s+/).length <= MAX_NAME_WORDS + 1 && !pointsAtHarm(concept)
     const key = toolKey(tool, concept)
     if (shareable) {
-      const shared = await findSharedMix(key)
+      const shared = notGold(await findSharedMix(key))
       if (shared) return NextResponse.json(shared)
     }
 
@@ -41,7 +49,7 @@ export async function POST(request: NextRequest) {
 
     if (shareable) {
       const toolName = TOOLS.find(({ id }) => id === tool)?.name ?? tool
-      const shared = await saveSharedMix(key, [toolName, concept], made, isHandWritten(made.name))
+      const shared = notGold(await saveSharedMix(key, [toolName, concept], made, isHandWritten(made.name)))
       if (shared) return NextResponse.json(shared)
     }
 

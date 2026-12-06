@@ -2,8 +2,10 @@ import type { Concept } from './concepts'
 
 export interface GoldenIdea {
   name: string
-  /** The two ideas that make it, in the curated table. */
+  /** The two ideas that make it, in the curated table; for a gold a tool makes, the tool's name and the one idea. */
   ingredients: readonly [string, string]
+  /** The tool that makes it, for a gold no mix can make. */
+  tool?: 'distill' | 'age' | 'invert'
   /** A riddle, a plainer clue, then the ingredients themselves. */
   riddles: readonly [string, string, string]
   /** Finishes the sentence "…you found <name>" in the closing letter. */
@@ -159,20 +161,131 @@ export const WORKS: readonly (readonly GoldenIdea[])[] = [
       letter: 'wonder with nowhere else it has to be.',
     },
   ],
+  // The third Work: golds no mix can make. Each is a heavy or a burning idea changed by one tool.
+  [
+    {
+      name: 'Remembrance',
+      ingredients: ['Age', 'Grief'],
+      tool: 'age',
+      riddles: [
+        'The broken heart, after the clock has gone round and round.',
+        'Let what you cherish meet its ending, then give what that makes many years.',
+        'Age, used on Grief (Love and Death).',
+      ],
+      letter: 'which is grief that has learned to sit beside you.',
+    },
+    {
+      name: 'Care',
+      ingredients: ['Distill', 'Perfectionism'],
+      tool: 'distill',
+      riddles: [
+        'The impossible standard, boiled until only the reason for it is left.',
+        'Make what dread does to tidiness, then boil it down to its heart.',
+        'Distill, used on Perfectionism (Fear and Order).',
+      ],
+      letter: 'which was under the perfectionism all along.',
+    },
+    {
+      name: 'Presence',
+      ingredients: ['Invert', 'Anxiety'],
+      tool: 'invert',
+      riddles: [
+        'Tomorrow’s worry, turned round to face today.',
+        'Stretch a dread across the hours, then turn it over.',
+        'Invert, used on Anxiety (Fear and Time).',
+      ],
+      letter: 'which is what is here when the worry about tomorrow lets go.',
+    },
+    {
+      name: 'Companionship',
+      ingredients: ['Age', 'Passion'],
+      tool: 'age',
+      riddles: [
+        'A wild fire, given years to burn down to embers.',
+        'Let the heart go untidy, then let a long while pass.',
+        'Age, used on Passion (Love and Chaos).',
+      ],
+      letter: 'the warmth that is left when the blaze settles.',
+    },
+    {
+      name: 'Showing Up',
+      ingredients: ['Distill', 'Devotion'],
+      tool: 'distill',
+      riddles: [
+        'The ring, melted down to the one plain thing it promised.',
+        'Give the heart years, then boil what that makes down to its core.',
+        'Distill, used on Devotion (Love and Time).',
+      ],
+      letter: 'which is all devotion ever was.',
+    },
+    {
+      name: 'Sympathetic Joy',
+      ingredients: ['Invert', 'Jealousy'],
+      tool: 'invert',
+      riddles: [
+        'The sideways glance at another’s luck, turned inside out.',
+        'Make what the heart does when it is afraid, then turn it over.',
+        'Invert, used on Jealousy (Love and Fear).',
+      ],
+      letter: 'which is being glad for someone, with nothing held back.',
+    },
+    {
+      name: 'Ease',
+      ingredients: ['Invert', 'Insecurity'],
+      tool: 'invert',
+      riddles: [
+        'Doubt about the ground under your feet, flipped like a coin.',
+        'Let dread look in the mirror, then turn what it sees over.',
+        'Invert, used on Insecurity (Fear and Self).',
+      ],
+      letter: 'the quiet of not having to check the ground.',
+    },
+  ],
 ]
 
-export const WORK_TITLES = ['The Great Work', 'The Second Work'] as const
+export const WORK_TITLES = ['The Great Work', 'The Second Work', 'The Third Work'] as const
+
+/** What the shelf is called while a Work is still being done. */
+export const SHELF_TITLES = ['The seven golds', 'The Second Work: seven new golds', 'The Third Work: seven golds no mix can make'] as const
+
+/** What the shelf says under its title before any clue has surfaced. */
+export const SHELF_NOTES = [
+  'Each riddle hides the two ideas a gold is made from. If you get stuck, plainer clues will surface here, one riddle at a time.',
+  'Each riddle hides the two ideas a gold is made from. If you get stuck, plainer clues will surface here, one riddle at a time.',
+  'Each riddle hides one idea and the tool that changes it: boiled down, given years, or turned over. If you get stuck, plainer clues will surface here, one riddle at a time.',
+] as const
+
+/** The button that begins each Work after the first, and what is said when it does. */
+export const BEGIN_LABELS = ['', 'Begin the Second Work', 'Begin the Third Work'] as const
+export const BEGIN_ANNOUNCEMENTS = [
+  '',
+  'The Second Work begins. Seven new riddles are on the shelf.',
+  'The Third Work begins. Seven new riddles are on the shelf, and each one needs a tool.',
+] as const
+
+export const LETTER_BUTTON_LABELS = [
+  'Read the letter from the Great Work',
+  'Read the letter from the Second Work',
+  'Read the letter from the Third Work',
+] as const
+
+/** Whether a name is a gold of any Work. */
+export function isGoldInAnyWork(name: string): boolean {
+  return WORKS.some((_, work) => isGolden(name, work))
+}
 
 const ORDINALS = ['First', 'Then', 'After that', 'Next', 'Later', 'Then', 'And last']
 
 const OPENINGS = [
   'You came in with sixteen plain ideas, and some of them were heavy: fear, death, the passing of time. Here is what you made of them.',
   'You came back to the lab and went further, using what you already knew. Here is what the second Work became.',
+  'This time you brought tools, and used them on the hard ideas: boiled them down, gave them years, turned them over. Here is what was inside.',
 ]
 
 const FAREWELLS = [
   'Nothing you carried in was wasted. The heavy things were always part of the gold.',
   'The lab stays open. Come and wander whenever you like.',
+  'None of these could be mixed. Each was already inside something heavy, waiting to be found.',
 ]
 
 export function goldsFor(work: number): readonly GoldenIdea[] {
@@ -207,7 +320,7 @@ export function composeLetter(work: number, discoveries: Concept[]): Letter {
   // True of every path through the lab, and never a count of how many tries it took
   const first = discoveries[0]
   const closing = [
-    `Each of these you made yourself, by bringing two ideas together.${first ? ` The very first thing you made here was ${first.name}.` : ''}`,
+    `Each of these you made yourself, ${goldsFor(work).some(gold => gold.tool) ? 'with a tool and one idea' : 'by bringing two ideas together'}.${first ? ` The very first thing you made here was ${first.name}.` : ''}`,
     FAREWELLS[work] ?? FAREWELLS[0],
   ]
 

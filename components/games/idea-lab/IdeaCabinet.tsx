@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import type { Concept } from '@/lib/games/idea-lab/concepts'
-import { isGolden } from '@/lib/games/idea-lab/golds'
+import { isGoldInAnyWork } from '@/lib/games/idea-lab/golds'
 import { cabinetOrder, recipeFor } from '@/lib/games/idea-lab/cabinet'
 import { FIND_WORDS, findSentence, findTier } from '@/lib/games/idea-lab/finds'
 import { TOOLS, toolConcept, toolOf } from '@/lib/games/idea-lab/tools'
@@ -21,7 +21,6 @@ interface IdeaCabinetProps {
 
 const LIST_ID = 'idea-cabinet-list'
 
-const goldInAnyWork = (name: string) => isGolden(name, 0) || isGolden(name, 1)
 const TOOL_CONCEPTS = TOOLS.map(toolConcept)
 
 /** A weight is drawn as well as named: an open ring, a half-filled one, a filled one. */
@@ -82,7 +81,7 @@ export function IdeaCabinet({ discoveries, combinations, concepts, wide }: IdeaC
 
   const renderDrawer = (concept: Concept) => {
     const reading = concept.id === readingId
-    const gold = goldInAnyWork(concept.name)
+    const gold = isGoldInAnyWork(concept.name)
     const tier = findTier(concept.found)
     const findWord = tier && tier !== 'shared' ? FIND_WORDS[tier].toLowerCase() : null
     const traits = sorting ? traitsOf(concept) : undefined

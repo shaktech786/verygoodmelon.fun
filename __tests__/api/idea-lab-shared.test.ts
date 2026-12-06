@@ -252,6 +252,30 @@ describe('The Alchemist’s shared lab', () => {
       expect(data).toEqual({ name: 'Fear', emoji: '🫣', description: 'Under the watching and the counting, a fear of being left.' })
     })
 
+    it('answers the third Work’s golds by hand, the same always, asking nobody', async () => {
+      lab({ alchemist_shared_mix: row('Equanimity', '⚖️', 'An older answer.', 4) })
+
+      const { status, data } = await transform('invert', 'Anxiety')
+
+      expect(status).toBe(200)
+      expect(data).toEqual({ name: 'Presence', emoji: '🧘', description: 'Tomorrow is still coming. You have simply stopped living there.' })
+      expect(generateContent).not.toHaveBeenCalled()
+      expect(rpc).not.toHaveBeenCalled()
+    })
+
+    it('passes over a shared answer that is a gold, so no side door leads to one', async () => {
+      modelReply({ name: 'Company', emoji: '🫂', description: 'The room is no bigger. You are simply not a stranger in it.' })
+      lab({
+        alchemist_shared_mix: row('Companionship', '🫖', 'Kept before it was a gold.', 2),
+        alchemist_save_mix: row('Companionship', '🫖', 'Kept before it was a gold.', 3),
+      })
+
+      const { status, data } = await transform('invert', 'Loneliness')
+
+      expect(status).toBe(200)
+      expect(data).toEqual({ name: 'Company', emoji: '🫂', description: 'The room is no bigger. You are simply not a stranger in it.' })
+    })
+
     it('refuses an answer that only repeats the idea it was given', async () => {
       modelReply({ name: 'Trust', emoji: '🤝', description: 'Itself.' })
       lab({})

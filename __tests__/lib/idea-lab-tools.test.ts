@@ -75,7 +75,7 @@ describe('what a tool is asked', () => {
 
   it('keeps every gold out of reach, so a riddle is only ever answered by its own recipe', () => {
     const prompt = buildToolPrompt('invert', 'Grief')
-    expect(GOLD_NAMES).toHaveLength(14)
+    expect(GOLD_NAMES).toHaveLength(21)
     for (const gold of GOLD_NAMES) expect(prompt).toContain(gold)
     expect(GOLD_NAMES.every(gold => HAND_WRITTEN_NAMES.includes(gold))).toBe(true)
   })

@@ -1,7 +1,7 @@
 import { forwardRef, useMemo, useState, type CSSProperties } from 'react'
 import { Keepsake } from '@/components/games/Keepsake'
 import type { Concept } from '@/lib/games/idea-lab/concepts'
-import { composeLetter } from '@/lib/games/idea-lab/golds'
+import { BEGIN_LABELS, composeLetter } from '@/lib/games/idea-lab/golds'
 import { alchemistKeepsake } from '@/lib/keepsake/alchemist'
 import { Icon } from '@/components/seedpress/icons/Icon'
 import { Stamp } from '@/components/seedpress/Stamp'
@@ -53,7 +53,7 @@ export const LetterScene = forwardRef<HTMLHeadingElement, LetterSceneProps>(func
       </div>
       <Keepsake plan={plan} label="Keep this letter" className={styles.keepsake} />
       <div className={styles.letterActions}>
-        {canBeginNextWork && <Stamp onClick={onBeginNextWork}>Begin the Second Work</Stamp>}
+        {canBeginNextWork && <Stamp onClick={onBeginNextWork}>{BEGIN_LABELS[work + 1]}</Stamp>}
         <Stamp onClick={onClose}>Keep wandering</Stamp>
       </div>
     </section>

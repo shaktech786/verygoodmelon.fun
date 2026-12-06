@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { BASE_CONCEPTS, findKnownCombination, type Concept } from '@/lib/games/idea-lab/concepts'
+import { BASE_CONCEPTS, findKnownCombination, findKnownTransform, type Concept } from '@/lib/games/idea-lab/concepts'
+import { TOOLS } from '@/lib/games/idea-lab/tools'
 import { WORKS, isGolden, composeLetter } from '@/lib/games/idea-lab/golds'
 import {
   DEFAULT_PROGRESS, HINT_AFTER_TRIES, afterCombination, beginNextWork, parseProgress, parseDiscoveries, parseCombinations, type LabProgress,
@@ -59,16 +60,38 @@ describe('The Alchemist curated concepts', () => {
 })
 
 describe('The Alchemist golds', () => {
-  it('has two Works of seven golds, none shared', () => {
-    expect(WORKS).toHaveLength(2)
+  it('has three Works of seven golds, none shared', () => {
+    expect(WORKS).toHaveLength(3)
     for (const work of WORKS) expect(work).toHaveLength(7)
     const names = WORKS.flat().map(gold => gold.name)
     expect(new Set(names).size).toBe(names.length)
   })
 
-  it('lets every gold be reached from the starting ideas through curated pairs alone', () => {
+  it('lets every gold of the first two Works be reached from the starting ideas through curated pairs alone', () => {
     const reachable = reachableFromBase()
-    for (const gold of WORKS.flat()) expect(reachable, gold.name).toContain(gold.name)
+    for (const gold of WORKS.slice(0, 2).flat()) {
+      expect(gold.tool, gold.name).toBeUndefined()
+      expect(reachable, gold.name).toContain(gold.name)
+    }
+  })
+
+  it('makes every gold of the third Work with one tool on one idea a player can reach, and by no mix', () => {
+    const reachable = reachableFromBase()
+    for (const gold of WORKS[2]) {
+      const [toolName, idea] = gold.ingredients
+      const tool = TOOLS.find(({ id }) => id === gold.tool)
+      expect(tool?.name, gold.name).toBe(toolName)
+      expect(reachable, gold.name).toContain(idea)
+      expect(findKnownTransform(gold.tool!, idea)?.name, gold.name).toBe(gold.name)
+      expect(reachable, gold.name).not.toContain(gold.name)
+    }
+    expect(new Set(WORKS[2].map(gold => gold.tool))).toEqual(new Set(['distill', 'age', 'invert']))
+  })
+
+  it('finds a tool’s hand-written work whatever the idea’s case, and nothing for any other use', () => {
+    expect(findKnownTransform('age', ' grief ')?.name).toBe('Remembrance')
+    expect(findKnownTransform('invert', 'Grief')).toBeUndefined()
+    expect(findKnownTransform('melt', 'Grief')).toBeUndefined()
   })
 
   it('keeps every gold except one at least two steps away, so the riddles are worth solving', () => {
@@ -95,7 +118,8 @@ describe('The Alchemist golds', () => {
     for (const gold of WORKS.flat()) {
       expect(gold.riddles).toHaveLength(3)
       const [first, second] = gold.ingredients
-      expect(findKnownCombination(first, second)?.name, gold.name).toBe(gold.name)
+      const made = gold.tool ? findKnownTransform(gold.tool, second) : findKnownCombination(first, second)
+      expect(made?.name, gold.name).toBe(gold.name)
       expect(gold.riddles[2]).toContain(first)
       expect(gold.riddles[2]).toContain(second)
     }

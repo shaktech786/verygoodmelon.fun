@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, useRef } from 'react'
 import type { Concept } from '@/lib/games/idea-lab/concepts'
-import { WORK_TITLES, goldsFor } from '@/lib/games/idea-lab/golds'
+import { BEGIN_LABELS, LETTER_BUTTON_LABELS, SHELF_NOTES, SHELF_TITLES, WORK_TITLES, goldsFor } from '@/lib/games/idea-lab/golds'
 import { Stamp } from '@/components/seedpress/Stamp'
 import { cn } from '@/lib/utils/cn'
 import styles from '../IdeaLab.module.css'
@@ -26,7 +26,6 @@ interface GoldShelfProps {
 /** The gold just found, for the phone bench's "See it on the shelf". */
 export const FRESH_GOLD_ID = 'alchemist-fresh-gold'
 
-const LETTER_BUTTON_LABELS = ['Read the letter from the Great Work', 'Read the letter from the Second Work']
 
 export const GoldShelf = forwardRef<HTMLHeadingElement, GoldShelfProps>(function GoldShelf(
   { work, hints, freshClue, freshGold, reducedMotion, found, completedWorks, canBeginNextWork, onReadLetter, onBeginNextWork },
@@ -52,12 +51,12 @@ export const GoldShelf = forwardRef<HTMLHeadingElement, GoldShelfProps>(function
 
   const golds = goldsFor(work)
   const done = found.filter(Boolean).length === golds.length
-  const title = done ? `${WORK_TITLES[work]} is complete` : work === 0 ? 'The seven golds' : 'The Second Work: seven new golds'
+  const title = done ? `${WORK_TITLES[work]} is complete` : SHELF_TITLES[work] ?? SHELF_TITLES[0]
   const note = done
     ? 'Every heavy thing you started with became part of something kinder. The lab stays open whenever you want to wander.'
     : hints.some(level => level > 0)
       ? 'Plainer clues surface one riddle at a time, oldest first. There is no wrong order.'
-      : 'Each riddle hides the two ideas a gold is made from. If you get stuck, plainer clues will surface here, one riddle at a time.'
+      : SHELF_NOTES[work] ?? SHELF_NOTES[0]
   const unsolved = golds.map((gold, index) => ({ gold, index })).filter(({ index }) => !found[index] || index === freshGold)
   const solved = golds.flatMap((gold, index) => {
     const concept = found[index]
@@ -142,7 +141,7 @@ export const GoldShelf = forwardRef<HTMLHeadingElement, GoldShelfProps>(function
               {LETTER_BUTTON_LABELS[completed]}
             </Stamp>
           ))}
-          {canBeginNextWork && <Stamp onClick={onBeginNextWork}>Begin the Second Work</Stamp>}
+          {canBeginNextWork && <Stamp onClick={onBeginNextWork}>{BEGIN_LABELS[work + 1]}</Stamp>}
         </div>
       )}
     </section>
