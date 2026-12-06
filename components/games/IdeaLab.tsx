@@ -16,6 +16,7 @@ import {
   type LabProgress,
 } from '@/lib/games/idea-lab/progress'
 import { FIND_WORDS, FIRST_MIX_SENTENCE, findSentence, findTier } from '@/lib/games/idea-lab/finds'
+import { arrivedTools, nextToolHint, toolConcept, toolOf, type Tool } from '@/lib/games/idea-lab/tools'
 import { useReducedMotion } from '@/lib/hooks/useReducedMotion'
 import { useSense } from '@/lib/design/sense'
 import { FRESH_GOLD_ID, GoldShelf } from '@/components/games/idea-lab/GoldShelf'
@@ -32,8 +33,10 @@ interface CombinationResult {
   riddle?: string
   /** This player's place among everyone who has reached the idea, once the shared lab has said. */
   found?: number
-  /** Nobody had mixed this pair before this player. */
+  /** Nobody had mixed this pair, or used this tool on this idea, before this player. */
   firstMix?: boolean
+  /** The tool that made it, when it was not a mix of two ideas. */
+  tool?: Tool
 }
 
 type FocusTarget = 'concepts' | 'letter' | 'shelf'
@@ -42,6 +45,7 @@ const STORAGE_KEY = 'ideaLab_discoveries'
 const COMBINATIONS_KEY = 'ideaLab_combinations'
 const PROGRESS_KEY = 'ideaLab_progress'
 const FIRST_MIXES_KEY = 'ideaLab_firstMixes'
+const SEEN_TOOLS_KEY = 'ideaLab_tools'
 const NEW_HIGHLIGHT_MS = 2000
 const RESET_BUTTON_ID = 'idea-lab-reset'
 // From this width the bench and riddles sit in their own column beside the concepts.
@@ -80,12 +84,26 @@ interface CombineReply {
   firstMix?: unknown
 }
 
+async function askForTransform(tool: Tool, concept: string): Promise<CombineReply> {
+  const response = await fetch('/api/idea-lab/transform', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ tool: tool.id, concept }),
+    signal: AbortSignal.timeout(REPLY_TIMEOUT_MS),
+  })
+  if (!response.ok) throw new Error('Failed to use the tool')
+  return response.json()
+}
+
+/** How an idea was made: two ideas mixed, or one tool used on one idea. */
+type Making = { concept1: string; concept2: string } | { tool: string; concept: string }
+
 /** Tells the shared lab this player has reached an idea, and hears back their place among its finders, if it can say. */
-async function askForPlace(first: string, second: string, name: string): Promise<number | null> {
+async function askForPlace(making: Making, name: string): Promise<number | null> {
   const response = await fetch('/api/idea-lab/found', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ concept1: first, concept2: second, name }),
+    body: JSON.stringify({ ...making, name }),
     signal: AbortSignal.timeout(REPLY_TIMEOUT_MS),
   })
   if (!response.ok) return null
@@ -97,6 +115,7 @@ async function askForPlace(first: string, second: string, name: string): Promise
 function standingOf(result: CombinationResult): { lead: string; sentence: string } | null {
   const tier = findTier(result.found)
   if (tier === 'first') return { lead: FIND_WORDS.first, sentence: findSentence(result.found) }
+  if (result.firstMix && result.tool) return { lead: 'First try', sentence: `Nobody had ${result.tool.past} this idea before you.` }
   if (result.firstMix) return { lead: 'First mix', sentence: FIRST_MIX_SENTENCE }
   if (tier === 'early') return { lead: FIND_WORDS.early, sentence: findSentence(result.found) }
   if (tier === 'shared') return { lead: '', sentence: findSentence(result.found) }
@@ -155,6 +174,8 @@ export default function IdeaLab() {
   const [discoveries, setDiscoveries] = useState<Concept[]>([])
   const [combinations, setCombinations] = useState<Record<string, string>>({})
   const [firstMixes, setFirstMixes] = useState<string[]>([])
+  const [seenTools, setSeenTools] = useState<string[]>([])
+  const [working, setWorking] = useState('Combining')
   const [progress, setProgress] = useState<LabProgress>(DEFAULT_PROGRESS)
   const [selectedConcepts, setSelectedConcepts] = useState<Concept[]>([])
   const [isCombining, setIsCombining] = useState(false)
@@ -191,6 +212,12 @@ export default function IdeaLab() {
     goldsFor(work).every(gold => discoveries.some(c => c.name.toLowerCase() === gold.name.toLowerCase()))
   const completedWorks = [0, 1].filter(work => work <= progress.work && workComplete(work))
   const canBeginNextWork = progress.work === 0 && workComplete(0)
+  const firstWorkDoneIn = (list: Concept[]) =>
+    goldsFor(0).every(gold => list.some(c => c.name.toLowerCase() === gold.name.toLowerCase()))
+  const tools = arrivedTools(discoveries.length, firstWorkDoneIn(discoveries))
+  const toolHint = nextToolHint(discoveries.length, firstWorkDoneIn(discoveries))
+  // A tool the player has not picked up yet is pointed out, with a line on what it does
+  const freshTool = tools.find(tool => !seenTools.includes(tool.id))
   // Tab lands on one concept only; the arrow keys move between them.
   const activeId = concepts.some(c => c.id === activeConceptId) ? activeConceptId : concepts[0].id
 
@@ -199,6 +226,7 @@ export default function IdeaLab() {
     const savedCombinations = parseCombinations(localStorage.getItem(COMBINATIONS_KEY))
     const savedProgress = parseProgress(localStorage.getItem(PROGRESS_KEY))
     const savedFirstMixes = parseFirstMixes(localStorage.getItem(FIRST_MIXES_KEY))
+    const savedSeenTools = parseFirstMixes(localStorage.getItem(SEEN_TOOLS_KEY))
     // The site header is sticky, so the phone bench has to stop just below it.
     const headerHeight = document.querySelector('header')?.getBoundingClientRect().height
 
@@ -206,6 +234,7 @@ export default function IdeaLab() {
       setDiscoveries(savedDiscoveries)
       setCombinations(savedCombinations)
       setFirstMixes(savedFirstMixes)
+      setSeenTools(savedSeenTools)
       setProgress(savedProgress)
       if (headerHeight) setStickyTop(Math.round(headerHeight))
       if (savedDiscoveries.length > 0 || Object.keys(savedCombinations).length > 0) {
@@ -263,8 +292,8 @@ export default function IdeaLab() {
    * A new idea is kept at once; where the player stands among its finders arrives a moment later and is
    * added to the idea where it is saved. Nothing is lost if the shared lab cannot say.
    */
-  const learnPlace = async (c1: Concept, c2: Concept, made: Concept) => {
-    const place = await askForPlace(c1.name, c2.name, made.name).catch(() => null)
+  const learnPlace = async (making: Making, made: Concept) => {
+    const place = await askForPlace(making, made.name).catch(() => null)
     if (place === null) return
     const withPlace = (list: Concept[]) => list.map(c => (c.id === made.id ? { ...c, found: place } : c))
     // Read back from the browser, so a reset or a later discovery made while waiting is never undone
@@ -284,6 +313,7 @@ export default function IdeaLab() {
     const hint = clued === null ? '' : clueAnnouncement(golds[clued], next.hints[clued])
     const foundNow = solved.filter(Boolean).length
     const completes = Boolean(result.riddle) && foundNow === golds.length
+    const arrived = arrivedTools(allDiscoveries.length, firstWorkDoneIn(allDiscoveries)).find(tool => !tools.includes(tool))
     updateProgress(next)
     setFreshClue(clued)
     setLastResult(result)
@@ -291,6 +321,7 @@ export default function IdeaLab() {
       announcementFor(result),
       hint,
       completes ? `${WORK_TITLES[progress.work]} is complete. A letter has been written for you.` : '',
+      arrived ? `A new tool has arrived: ${arrived.name}. ${arrived.does}` : '',
     ].filter(Boolean).join(' '))
     if (completes) {
       setLetterWork(progress.work)
@@ -316,11 +347,20 @@ export default function IdeaLab() {
       return
     }
 
+    // A tool works on an idea, never on another tool: picking a second tool swaps it in.
+    if (toolOf(selectedConcepts[0]) && toolOf(concept)) {
+      setSelectedConcepts([concept])
+      return
+    }
+
     setSelectedConcepts([selectedConcepts[0], concept])
     combineConcepts(selectedConcepts[0], concept)
   }
 
   const combineConcepts = async (concept1: Concept, concept2: Concept) => {
+    // One of the two may be a tool, in which case it works on the other
+    const tool = toolOf(concept1) ?? toolOf(concept2)
+    const subject = toolOf(concept1) ? concept2 : concept1
     const cachedId = combinations[getComboKey(concept1, concept2)]
     const cached = cachedId ? concepts.find(c => c.id === cachedId) : undefined
     if (cached) {
@@ -331,17 +371,20 @@ export default function IdeaLab() {
         status: 'known',
         found: cached.found,
         firstMix: firstMixes.includes(getComboKey(concept1, concept2)),
+        tool,
       }, discoveries)
       return
     }
 
     setIsCombining(true)
-    setAnnouncement('Combining')
+    setWorking(tool ? tool.doing : 'Combining')
+    setAnnouncement(tool ? tool.doing : 'Combining')
 
     try {
       // The hand-written pairs are answered here, so they still work on a flaky connection
-      const written = findKnownCombination(concept1.name, concept2.name)
-      const data: CombineReply = written ?? await askForCombination(concept1.name, concept2.name)
+      const written = tool ? undefined : findKnownCombination(concept1.name, concept2.name)
+      const data: CombineReply = written
+        ?? (tool ? await askForTransform(tool, subject.name) : await askForCombination(concept1.name, concept2.name))
       if (typeof data?.name !== 'string' || !data.name.trim()) {
         throw new Error('Combination has no name')
       }
@@ -363,6 +406,7 @@ export default function IdeaLab() {
           status: 'known',
           found: existingConcept.found,
           firstMix,
+          tool,
         }, discoveries)
         return
       }
@@ -379,16 +423,21 @@ export default function IdeaLab() {
       rememberCombination(concept1, concept2, newConcept.id)
       setNewConceptId(newConcept.id)
       const gold = golds.find(g => g.name.toLowerCase() === name.toLowerCase())
-      settle({ name, emoji, description, status: 'new', riddle: gold?.riddles[0], firstMix }, updatedDiscoveries)
+      settle({ name, emoji, description, status: 'new', riddle: gold?.riddles[0], firstMix, tool }, updatedDiscoveries)
       // Only an idea the shared lab made has finders to count; the hand-written ones are everyone's
-      if (!written) void learnPlace(concept1, concept2, newConcept)
+      if (!written) {
+        const making = tool ? { tool: tool.id, concept: subject.name } : { concept1: concept1.name, concept2: concept2.name }
+        void learnPlace(making, newConcept)
+      }
     } catch (error) {
       // The bench already answers in its own words; a failed pair is not an error worth shouting about
       console.warn('Combination unresolved:', error)
       const unresolved: CombinationResult = {
         name: 'Mystery',
         emoji: '❓',
-        description: 'These two are keeping their secret for now. Try another pair, or come back to this one later.',
+        description: tool
+          ? 'This one is keeping its secret for now. Try another idea, or come back to it later.'
+          : 'These two are keeping their secret for now. Try another pair, or come back to this one later.',
         status: 'unresolved'
       }
       setLastResult(unresolved)
@@ -462,9 +511,11 @@ export default function IdeaLab() {
     localStorage.removeItem(COMBINATIONS_KEY)
     localStorage.removeItem(PROGRESS_KEY)
     localStorage.removeItem(FIRST_MIXES_KEY)
+    localStorage.removeItem(SEEN_TOOLS_KEY)
     setDiscoveries([])
     setCombinations({})
     setFirstMixes([])
+    setSeenTools([])
     setProgress(DEFAULT_PROGRESS)
     setFreshClue(null)
     setSelectedConcepts([])
@@ -564,7 +615,7 @@ export default function IdeaLab() {
       {isCombining ? (
         <>
           <Icon name="flask" size={compact ? 12 : 24} />
-          <span className={styles.cellSoft}>Combining...</span>
+          <span className={styles.cellSoft}>{working}...</span>
         </>
       ) : lastResult ? (
         <>
@@ -595,6 +646,18 @@ export default function IdeaLab() {
   )
 
   const benchHint = 'Choose two concepts to combine them.'
+  // A tool waiting on the bench says what it does and what it needs next
+  const benchTool = selectedConcepts.length === 1 && !lastResult && !isCombining ? toolOf(selectedConcepts[0]) : undefined
+  const toolHelp = benchTool && `${benchTool.does} Now pick one idea.`
+
+  const pickTool = (tool: Tool) => {
+    if (!seenTools.includes(tool.id)) {
+      const updated = [...seenTools, tool.id]
+      setSeenTools(updated)
+      save(SEEN_TOOLS_KEY, updated)
+    }
+    handleSelectConcept(toolConcept(tool))
+  }
 
   return (
     <div>
@@ -644,7 +707,7 @@ export default function IdeaLab() {
                         ? <span className={answerBeat}>Gold. It answers: <b>{lastResult.riddle}</b></span>
                         : lastResult?.description
                           ? <>{standing?.lead && <b>{standing.lead}. </b>}&ldquo;{lastResult.description}&rdquo;{standing && !standing.lead && <> {standing.sentence}</>}</>
-                          : !hasBench && benchHint}
+                          : toolHelp || (!hasBench && benchHint)}
                   </p>
                   {resultIsGold && !isCombining && (
                     <QuietButton onClick={seeFreshGold} aria-label="See it on the shelf" className={styles.seeIt}>
@@ -670,6 +733,38 @@ export default function IdeaLab() {
                 <p id="idea-lab-concepts-help" className="sr-only">
                   Arrow keys move between concepts. Enter or Space picks one; pick two to combine them.
                 </p>
+
+                {tools.length > 0 && (
+                  <div className={styles.tools}>
+                    <div role="group" aria-labelledby="idea-lab-tools" className={styles.toolRow}>
+                      <h3 id="idea-lab-tools" className={styles.toolsHeading}>Tools</h3>
+                      {tools.map(tool => {
+                        const isSelected = selectedConcepts.some(c => c.id === toolConcept(tool).id)
+                        return (
+                          <button
+                            key={tool.id}
+                            type="button"
+                            onClick={() => pickTool(tool)}
+                            aria-disabled={isCombining}
+                            aria-pressed={isSelected}
+                            aria-label={`${tool.name} tool`}
+                            className={cn(styles.chip, styles.chipTool, isSelected && styles.chipChosen, isCombining && styles.chipBusy)}
+                          >
+                            {isSelected && <Icon name="done" size={12} className={styles.tick} />}
+                            <span aria-hidden="true">{tool.emoji}</span>
+                            <span>{tool.name}</span>
+                            {tool === freshTool && <span className={styles.chipFindWord} aria-hidden="true">new</span>}
+                          </button>
+                        )
+                      })}
+                    </div>
+                    {freshTool && (
+                      <p className={styles.toolNote}>
+                        <b>New tool: {freshTool.name}.</b> {freshTool.does} Pick it, then pick one idea.
+                      </p>
+                    )}
+                  </div>
+                )}
 
                 <div
                   role="toolbar"
@@ -717,6 +812,7 @@ export default function IdeaLab() {
                     )
                   })}
                 </div>
+                {toolHint && <p className={styles.toolHint}>{toolHint}</p>}
               </div>
             </div>
 
@@ -740,6 +836,7 @@ export default function IdeaLab() {
                     <b>Gold.</b> It answers: <b>{lastResult.riddle}</b>
                   </p>
                 )}
+                {toolHelp && <p className={styles.cellSoft}>{toolHelp}</p>}
                 {!hasBench && <p className={styles.cellSoft}>{benchHint}</p>}
               </div>
               <div className={styles.mixRow}>{clearButton}</div>

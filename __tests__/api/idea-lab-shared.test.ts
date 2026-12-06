@@ -18,6 +18,7 @@ vi.mock('@supabase/supabase-js', () => ({
 
 import { POST as combineRoute } from '@/app/api/idea-lab/combine/route'
 import { POST as foundRoute } from '@/app/api/idea-lab/found/route'
+import { POST as transformRoute } from '@/app/api/idea-lab/transform/route'
 import { FIND_SEASON } from '@/lib/games/idea-lab/shared-lab'
 
 const post = async (route: typeof combineRoute, body: unknown) => {
@@ -31,6 +32,7 @@ const post = async (route: typeof combineRoute, body: unknown) => {
 
 const combine = (concept1: string, concept2: string) => post(combineRoute, { concept1, concept2 })
 const found = (concept1: unknown, concept2: unknown, name: unknown) => post(foundRoute, { concept1, concept2, name })
+const transform = (tool: unknown, concept: unknown) => post(transformRoute, { tool, concept })
 
 const modelReply = (reply: Record<string, string>) => generateContent.mockResolvedValue({ text: JSON.stringify(reply) })
 const row = (name: string, emoji: string, description: string, ordinal: number) =>
@@ -176,7 +178,115 @@ describe('The Alchemist’s shared lab', () => {
     })
   })
 
+  describe('using a tool on one idea', () => {
+    it('gives everyone the same answer for the same tool on the same idea, without asking the model again', async () => {
+      lab({ alchemist_shared_mix: row('Suspicion', '🕵️', 'The same attention, with the warmth taken out.', 3) })
+
+      const { status, data } = await transform('invert', 'Trust')
+
+      expect(status).toBe(200)
+      expect(data).toEqual({ name: 'Suspicion', emoji: '🕵️', description: 'The same attention, with the warmth taken out.', firstMix: false })
+      expect(generateContent).not.toHaveBeenCalled()
+      expect(callsTo('alchemist_shared_mix')).toEqual([{ p_pair_key: 'invert>trust', p_season: FIND_SEASON }])
+    })
+
+    it('keeps a tool’s work under a key no pair of ideas can share', async () => {
+      modelReply({ name: 'Wanting', emoji: '🫴', description: 'Take the future away and the reaching is still there.' })
+      lab({ alchemist_save_mix: row('Wanting', '🫴', 'Take the future away and the reaching is still there.', 1) })
+
+      const { data } = await transform('distill', 'Quiet  Intensity')
+
+      expect(data.firstMix).toBe(true)
+      expect(callsTo('alchemist_save_mix')[0]).toMatchObject({
+        p_pair_key: 'distill>quiet intensity',
+        p_first: 'Distill',
+        p_second: 'Quiet  Intensity',
+        p_idea_key: 'wanting',
+        p_hand_written: false,
+      })
+    })
+
+    it('asks each tool its own question', async () => {
+      lab({})
+      modelReply({ name: 'Bitterness', emoji: '🍋', description: 'Carried long enough, it becomes the one who carries it.' })
+
+      await transform('age', 'Grudge')
+
+      expect(generateContent.mock.calls[0][0].contents).toContain('"Grudge" is being aged')
+    })
+
+    it('never hands out a gold: it asks once more for somewhere else to land', async () => {
+      lab({})
+      generateContent
+        .mockResolvedValueOnce({ text: JSON.stringify({ name: 'Joy', emoji: '😊', description: 'What is there when the weight lifts.' }) })
+        .mockResolvedValueOnce({ text: JSON.stringify({ name: 'Lightness', emoji: '🪶', description: 'What is there when the weight lifts.' }) })
+
+      const { status, data } = await transform('invert', 'Grief')
+
+      expect(status).toBe(200)
+      expect(data.name).toBe('Lightness')
+      expect(generateContent).toHaveBeenCalledTimes(2)
+      expect(generateContent.mock.calls[1][0].contents).toMatch(/must not be any of these names: .*Joy\./)
+    })
+
+    it('makes nothing rather than a gold when both tries land on one', async () => {
+      lab({})
+      modelReply({ name: 'Joy', emoji: '😊', description: 'What is there when the weight lifts.' })
+
+      const { status } = await transform('invert', 'Grief')
+
+      expect(status).toBe(503)
+      expect(callsTo('alchemist_save_mix')).toEqual([])
+    })
+
+    it('may land on a starting idea, which keeps its own name and picture', async () => {
+      modelReply({ name: 'fear', emoji: '👻', description: 'Under the watching and the counting, a fear of being left.' })
+      lab({})
+
+      const { data } = await transform('distill', 'Jealousy')
+
+      expect(data).toEqual({ name: 'Fear', emoji: '🫣', description: 'Under the watching and the counting, a fear of being left.' })
+    })
+
+    it('refuses an answer that only repeats the idea it was given', async () => {
+      modelReply({ name: 'Trust', emoji: '🤝', description: 'Itself.' })
+      lab({})
+
+      expect((await transform('invert', 'Trust')).status).toBe(503)
+    })
+
+    it('still works when the shared lab is not answering', async () => {
+      rpc.mockRejectedValue(new Error('getaddrinfo ENOTFOUND'))
+      modelReply({ name: 'Suspicion', emoji: '🕵️', description: 'The same attention, with the warmth taken out.' })
+
+      const { status, data } = await transform('invert', 'Trust')
+
+      expect(status).toBe(200)
+      expect(data.name).toBe('Suspicion')
+    })
+
+    it('refuses anything that is not a known tool and one concept', async () => {
+      lab({})
+
+      expect((await transform('melt', 'Trust')).status).toBe(400)
+      expect((await transform('invert', '')).status).toBe(400)
+      expect((await transform('invert', 'x'.repeat(61))).status).toBe(400)
+      expect((await transform(undefined, 'Trust')).status).toBe(400)
+      expect(generateContent).not.toHaveBeenCalled()
+      expect(rpc).not.toHaveBeenCalled()
+    })
+  })
+
   describe('finding an idea', () => {
+    it('counts an idea a tool made under that tool’s own key', async () => {
+      lab({ alchemist_found_idea: { data: 2, error: null } })
+
+      const { data } = await post(foundRoute, { tool: 'invert', concept: 'Trust', name: 'Suspicion' })
+
+      expect(data).toEqual({ place: 2 })
+      expect(callsTo('alchemist_found_idea')).toEqual([{ p_pair_key: 'invert>trust', p_idea_key: 'suspicion', p_season: FIND_SEASON }])
+    })
+
     it('tells a player their place among the idea’s finders', async () => {
       lab({ alchemist_found_idea: { data: 1, error: null } })
 

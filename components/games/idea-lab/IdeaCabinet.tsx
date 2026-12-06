@@ -3,6 +3,7 @@ import type { Concept } from '@/lib/games/idea-lab/concepts'
 import { isGolden } from '@/lib/games/idea-lab/golds'
 import { cabinetOrder, recipeFor } from '@/lib/games/idea-lab/cabinet'
 import { FIND_WORDS, findSentence, findTier } from '@/lib/games/idea-lab/finds'
+import { TOOLS, toolConcept, toolOf } from '@/lib/games/idea-lab/tools'
 import { Icon } from '@/components/seedpress/icons/Icon'
 import { cn } from '@/lib/utils/cn'
 import styles from '../IdeaLab.module.css'
@@ -19,6 +20,7 @@ interface IdeaCabinetProps {
 const LIST_ID = 'idea-cabinet-list'
 
 const goldInAnyWork = (name: string) => isGolden(name, 0) || isGolden(name, 1)
+const TOOL_CONCEPTS = TOOLS.map(toolConcept)
 
 /** A shelf of every idea the player has made, each one opened in place to be read again. */
 export function IdeaCabinet({ discoveries, combinations, concepts, wide }: IdeaCabinetProps) {
@@ -89,7 +91,10 @@ export function IdeaCabinet({ discoveries, combinations, concepts, wide }: IdeaC
                 const gold = goldInAnyWork(concept.name)
                 const tier = findTier(concept.found)
                 const findWord = tier && tier !== 'shared' ? FIND_WORDS[tier].toLowerCase() : null
-                const recipe = reading ? recipeFor(concept.id, combinations, concepts) : null
+                const recipe = reading ? recipeFor(concept.id, combinations, [...concepts, ...TOOL_CONCEPTS]) : null
+                // An idea a tool made says which idea it was made from, and how
+                const tool = recipe ? toolOf(recipe[0]) ?? toolOf(recipe[1]) : undefined
+                const source = recipe && tool ? (toolOf(recipe[0]) ? recipe[1] : recipe[0]) : null
                 const panelId = `idea-cabinet-${concept.id}`
                 return (
                   <li key={concept.id} className={cn(styles.drawer, gold && styles.drawerGold, tier === 'first' && styles.drawerFirst, reading && styles.drawerReading)}>
@@ -116,7 +121,12 @@ export function IdeaCabinet({ discoveries, combinations, concepts, wide }: IdeaC
                         <>
                           <p>{concept.description ? <>&ldquo;{concept.description}&rdquo;</> : 'Made, and kept without a note.'}</p>
                           {tier && <p className={styles.made}>{findSentence(concept.found)}</p>}
-                          {recipe && (
+                          {recipe && tool && source && (
+                            <p className={styles.made}>
+                              <span aria-hidden="true">{source.emoji} </span>{source.name}, {tool.past}
+                            </p>
+                          )}
+                          {recipe && !tool && (
                             <p className={styles.made}>
                               Made from <span aria-hidden="true">{recipe[0].emoji} </span>{recipe[0].name} and <span aria-hidden="true">{recipe[1].emoji} </span>{recipe[1].name}
                             </p>

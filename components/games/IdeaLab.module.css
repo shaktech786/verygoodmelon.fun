@@ -169,9 +169,15 @@
   gap: var(--s-2);
 }
 
+/* Tall enough for a picture, a name and a tag such as "First find", with none of the three cut off. */
 .equationCompact {
-  height: 3.5rem;
+  height: 4rem;
   gap: 6px;
+}
+
+.equationCompact .cellName,
+.equationCompact .cellTag {
+  line-height: 1.2;
 }
 
 .equationWide {
@@ -332,6 +338,36 @@
   flex-shrink: 0;
 }
 
+/* The tools sit apart from the ideas they work on, and are drawn the way an empty bench cell is: a dashed edge on the well. */
+.tools {
+  margin-bottom: var(--s-4);
+}
+
+.toolRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.toolsHeading {
+  margin: 0 var(--s-2) 0 0;
+  color: var(--ink-soft);
+  font-size: var(--t-small);
+  font-weight: 700;
+}
+
+.toolNote {
+  margin: var(--s-3) 0 0;
+  font-size: var(--t-small);
+}
+
+.toolHint {
+  margin: var(--s-4) 0 0;
+  color: var(--ink-soft);
+  font-size: var(--t-small);
+}
+
 .concepts {
   display: flex;
   flex-wrap: wrap;
@@ -409,6 +445,15 @@
 
 .chipEarlyWord {
   color: var(--ink-soft);
+}
+
+.chipTool {
+  border-style: dashed;
+  background-color: var(--well);
+}
+
+.chipTool.chipChosen {
+  border-style: solid;
 }
 
 /* The edge thickens inward, so choosing a chip never moves it or its neighbours. */

@@ -760,6 +760,165 @@ test.describe('first finds', () => {
   })
 })
 
+const TOOL_TABLE: Record<string, { name: string; emoji: string; description: string }> = {
+  'distill>jealousy': { name: 'Wanting', emoji: '🫴', description: 'Under the watching, a wish to be chosen.' },
+  'distill>love': { name: 'Attention', emoji: '👀', description: 'Before anything else, it is noticing someone.' },
+  'invert>jealousy': { name: 'Trust', emoji: '🤲', description: 'The same closeness, with the grip let go.' },
+}
+
+/** A tool's answers, from TOOL_TABLE; a use listed in `refuse` is turned away, and `firsts` are first tries. */
+async function mockTools(page: Page, { refuse = [], firsts = [] }: { refuse?: string[]; firsts?: string[] } = {}) {
+  const calls: string[] = []
+  await page.route('**/api/idea-lab/transform', async (route: Route) => {
+    const { tool, concept } = route.request().postDataJSON()
+    const key = `${tool}>${concept.toLowerCase()}`
+    calls.push(key)
+    if (refuse.includes(key)) return route.fulfill({ status: 503, json: { error: 'Tool unavailable' } })
+    return route.fulfill({ json: { ...TOOL_TABLE[key], firstMix: firsts.includes(key) } })
+  })
+  return calls
+}
+
+const NINE_IDEAS = ['Grief', 'Legacy', 'Wisdom', 'Vertigo', 'Denial', 'Mortality', 'Anxiety', 'Trust', 'Empathy']
+const tools = (page: Page) => page.getByRole('group', { name: 'Tools' })
+const tool = (page: Page, name: string) => tools(page).getByRole('button', { name: `${name} tool` })
+
+test.describe('tools', () => {
+  test('a new player sees no tools, then one quiet line, and Distill arrives with the tenth idea', async ({ page }) => {
+    await mockCombine(page)
+    await startLab(page)
+    await expect(tools(page)).toHaveCount(0)
+    await expect(page.getByText(/a new tool/)).toHaveCount(0)
+
+    await page.evaluate((ideas) => localStorage.setItem('ideaLab_discoveries', JSON.stringify(ideas)), asDiscoveries(NINE_IDEAS))
+    await page.reload()
+    await expect(tools(page)).toHaveCount(0)
+    await expect(page.getByText('A new tool is close. Keep mixing.')).toBeVisible()
+
+    await combine(page, 'Love', 'Fear')
+    await expect(announcement(page)).toContainText('New discovery: Jealousy.')
+    await expect(announcement(page)).toContainText('A new tool has arrived: Distill. Boils one idea down to what is at its heart.')
+    await expect(tool(page, 'Distill')).toContainText('new')
+    await expect(page.getByText('New tool: Distill.')).toBeVisible()
+    await expect(page.getByText('Keep making ideas and a new tool will arrive.')).toBeVisible()
+    await settled(page)
+    expect(await axeViolations(page)).toEqual([])
+  })
+
+  test('a tool is picked like an idea, works on one idea, and what it made is kept and told in the cabinet', async ({ page }) => {
+    await mockCombine(page)
+    const used = await mockTools(page)
+    await mockFound(page, {})
+    await seed(page, { ideaLab_discoveries: asDiscoveries([...NINE_IDEAS, 'Jealousy']) })
+    await page.goto('/games/idea-lab')
+
+    await tool(page, 'Distill').click()
+    await expect(tool(page, 'Distill')).toHaveAttribute('aria-pressed', 'true')
+    await expect(tool(page, 'Distill')).not.toContainText('new')
+    await expect(page.getByText('New tool: Distill.')).toHaveCount(0)
+    await expect(page.locator('[class*="wideBench"]')).toContainText('Boils one idea down to what is at its heart. Now pick one idea.')
+
+    await concept(page, 'Jealousy').click()
+    await expect(announcement(page)).toHaveText('New discovery: Wanting. Under the watching, a wish to be chosen.')
+    expect(used).toEqual(['distill>jealousy'])
+    await expect(owned(page)).toHaveCount(BASE_CONCEPTS + 11)
+
+    const cabinet = page.getByRole('region', { name: 'Your cabinet' })
+    const drawer = cabinet.getByRole('button', { name: 'Reread Wanting' })
+    await drawer.click()
+    await expect(page.locator(`#${await drawer.getAttribute('aria-controls')}`)).toContainText('Jealousy, distilled')
+
+    // What a tool made is itself an idea: it can be mixed, and distilled again
+    await combine(page, 'Wanting', 'Time')
+    await expect(announcement(page)).toContainText('New discovery: Idea 1.')
+
+    await page.reload()
+    await expect(tool(page, 'Distill')).not.toContainText('new')
+    // The idea first, then the tool: the same work, remembered without asking again
+    await concept(page, 'Jealousy').click()
+    await tool(page, 'Distill').click()
+    await expect(announcement(page)).toContainText('Wanting, already in your concepts.')
+    expect(used).toEqual(['distill>jealousy'])
+  })
+
+  test('the first player to use a tool on an idea is told so, and can be the first to find what it makes', async ({ page }) => {
+    await mockCombine(page)
+    await mockTools(page, { firsts: ['distill>jealousy', 'distill>love'] })
+    const found = await mockFound(page, { Attention: 1 })
+    await seed(page, { ideaLab_discoveries: asDiscoveries([...NINE_IDEAS, 'Jealousy']), ideaLab_tools: ['distill'] })
+    await page.goto('/games/idea-lab')
+
+    await tool(page, 'Distill').click()
+    await concept(page, 'Jealousy').click()
+    await expect(announcement(page)).toHaveText(
+      'New discovery: Wanting. Under the watching, a wish to be chosen. First try. Nobody had distilled this idea before you.'
+    )
+
+    await concept(page, 'Love').click()
+    await tool(page, 'Distill').click()
+    await expect(announcement(page)).toHaveText('First find. Nobody had reached this idea before you.')
+    expect(found).toEqual([
+      { tool: 'distill', concept: 'Jealousy', name: 'Wanting' },
+      { tool: 'distill', concept: 'Love', name: 'Attention' },
+    ])
+    await expect(concept(page, 'Attention')).toContainText('first')
+  })
+
+  test('a second tool swaps in for the first, and a tool that cannot answer keeps nothing', async ({ page }) => {
+    await mockCombine(page)
+    const used = await mockTools(page, { refuse: ['distill>love'] })
+    await seed(page, {
+      ideaLab_discoveries: asDiscoveries([...FIRST_WORK, 'Jealousy', 'Grief', 'Trust']),
+      ideaLab_tools: ['distill', 'invert'],
+    })
+    await page.goto('/games/idea-lab')
+    await expect(tool(page, 'Distill')).toBeVisible()
+    await expect(tool(page, 'Invert')).toBeVisible()
+    await expect(tool(page, 'Age')).toHaveCount(0)
+
+    await tool(page, 'Distill').click()
+    await tool(page, 'Invert').click()
+    await expect(tool(page, 'Distill')).toHaveAttribute('aria-pressed', 'false')
+    await expect(tool(page, 'Invert')).toHaveAttribute('aria-pressed', 'true')
+    expect(used).toEqual([])
+
+    // Trust is already on the shelf, so the tool has found the way to an idea the player owns
+    await concept(page, 'Jealousy').click()
+    await expect(announcement(page)).toContainText('Trust, already in your concepts.')
+
+    await tool(page, 'Distill').click()
+    await concept(page, 'Love').click()
+    await expect(announcement(page)).toHaveText('This one is keeping its secret for now. Try another idea, or come back to it later.')
+    await expect(owned(page)).toHaveCount(BASE_CONCEPTS + 10)
+  })
+
+  test('finishing the first Work brings Invert', async ({ page }) => {
+    await mockCombine(page)
+    await seed(page, { ideaLab_discoveries: asDiscoveries(FIRST_WORK.filter(gold => gold !== 'Courage')) })
+    await page.goto('/games/idea-lab')
+    await expect(tools(page)).toHaveCount(0)
+    await expect(page.getByText('Keep making ideas and a new tool will arrive.')).toBeVisible()
+
+    await combine(page, 'Hope', 'Fear')
+    await expect(announcement(page)).toContainText('The Great Work is complete.')
+    await expect(announcement(page)).toContainText('A new tool has arrived: Invert. Turns one idea over, to show what stands opposite it.')
+    await expect(tool(page, 'Invert')).toBeVisible()
+    await expect(tool(page, 'Distill')).toHaveCount(0)
+  })
+
+  test('resetting puts the tools away again', async ({ page }) => {
+    await mockCombine(page)
+    await seed(page, { ideaLab_discoveries: asDiscoveries([...NINE_IDEAS, 'Jealousy']), ideaLab_tools: ['distill'] })
+    await page.goto('/games/idea-lab')
+    await expect(tool(page, 'Distill')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Reset all discoveries' }).click()
+    await page.getByRole('button', { name: 'Reset', exact: true }).click()
+    await expect(tools(page)).toHaveCount(0)
+    expect(await page.evaluate(() => localStorage.getItem('ideaLab_tools'))).toBeNull()
+  })
+})
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' })
 
@@ -798,6 +957,25 @@ test.describe('on a phone', () => {
     await bench.getByRole('button', { name: 'See it on the shelf' }).tap()
     await expect(turning).toBeInViewport({ ratio: 1 })
     await expect(turning).toBeFocused()
+  })
+
+  test('a first find and a tool both fit the phone bench: nothing in the result cell is cut off', async ({ page }) => {
+    await mockSharedLab(page, ['jealousy+time'])
+    await mockFound(page, { Loyalty: 1 })
+    await seed(page, { ideaLab_discoveries: asDiscoveries([...NINE_IDEAS, 'Jealousy']) })
+    await page.goto('/games/idea-lab')
+    await expect(tool(page, 'Distill')).toBeVisible()
+
+    await concept(page, 'Jealousy').tap()
+    await concept(page, 'Time').tap()
+    const bench = page.getByTestId('phone-bench')
+    await expect(bench).toContainText('First find')
+    const cells = bench.locator('[class*="equation"] > div')
+    await expect(cells).toHaveCount(3)
+    for (const cell of await cells.all()) {
+      expect(await cell.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1)
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1)
   })
 
   test('the lab fits without sideways scrolling and concepts are easy to tap', async ({ page }) => {
