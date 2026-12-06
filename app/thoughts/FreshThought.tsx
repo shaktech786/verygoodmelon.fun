@@ -57,7 +57,7 @@ export function FreshThought() {
   return (
     <article className="sp-flap sp-flap--fresh" aria-label="Fresh thought">
       <div className="sp-flap__top">
-        <span>{THEME_LABELS[fresh.theme as keyof typeof THEME_LABELS] ?? fresh.theme}</span>
+        <span>{THEME_LABELS[fresh.theme as keyof typeof THEME_LABELS] ?? `${fresh.theme.charAt(0).toUpperCase()}${fresh.theme.slice(1)}`}</span>
         <span>Fresh today</span>
       </div>
       <div className="sp-flap__body">

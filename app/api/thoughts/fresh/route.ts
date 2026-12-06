@@ -6,14 +6,22 @@ import { generateText, initializeGemini, isAIAvailable } from '@/lib/ai/gemini'
 // Themes we rotate through
 // ---------------------------------------------------------------------------
 
+// Light days and hard days take turns: a week of reflections is not a week of good moods.
 const THEMES = [
   'patience',
+  'loss',
   'wonder',
+  'doubt',
   'impermanence',
+  'loneliness',
   'creativity',
+  'regret',
   'rest',
+  'anger',
   'connection',
+  'fear',
   'perspective',
+  'envy',
 ] as const
 
 interface FreshThought {
