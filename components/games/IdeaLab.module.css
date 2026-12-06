@@ -222,6 +222,14 @@
   background-color: color-mix(in srgb, var(--brass) 14%, var(--sheet));
 }
 
+/* A first find: the game's own clay ink, as heavy an edge as gold's, and always the words beside it. */
+.cellFirst {
+  border-style: solid;
+  border-width: 3px;
+  border-color: var(--clay);
+  background-color: color-mix(in srgb, var(--clay) 12%, var(--sheet));
+}
+
 .cellEmoji {
   font-size: 1.75rem;
   line-height: 1.1;
@@ -303,6 +311,15 @@
   margin: var(--s-2) 0 0;
 }
 
+.standing {
+  color: var(--ink-soft);
+  font-size: var(--t-small);
+}
+
+.standing b {
+  color: var(--clay);
+}
+
 .mixRow {
   display: flex;
   align-items: center;
@@ -377,6 +394,21 @@
   color: var(--brass);
   font-size: var(--t-meta);
   font-weight: 400;
+}
+
+.chipFirst {
+  border-color: var(--clay);
+  box-shadow: 0 3px 0 var(--clay);
+}
+
+.chipFindWord {
+  color: var(--clay);
+  font-size: var(--t-meta);
+  font-weight: 400;
+}
+
+.chipEarlyWord {
+  color: var(--ink-soft);
 }
 
 /* The edge thickens inward, so choosing a chip never moves it or its neighbours. */
@@ -480,6 +512,11 @@
   box-shadow: 0 3px 0 var(--brass);
 }
 
+.drawerFirst {
+  border-color: var(--clay);
+  box-shadow: 0 3px 0 var(--clay);
+}
+
 .drawerReading {
   border-color: var(--rind);
   background-color: var(--rind-wash);
@@ -519,6 +556,16 @@
   color: var(--brass);
   font-size: var(--t-meta);
   font-weight: 400;
+}
+
+.drawerFindWord {
+  color: var(--clay);
+  font-size: var(--t-meta);
+  font-weight: 400;
+}
+
+.drawerEarlyWord {
+  color: var(--ink-soft);
 }
 
 .reading {

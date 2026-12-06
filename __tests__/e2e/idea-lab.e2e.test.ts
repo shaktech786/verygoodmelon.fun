@@ -629,6 +629,137 @@ test('the cabinet beside the concepts keeps every idea made, newest first, to be
   expect(await page.evaluate(() => Object.keys(localStorage).filter(key => !key.startsWith('ideaLab_') && /cabinet/i.test(key)))).toEqual([])
 })
 
+/** Answers where a player stands among an idea's finders: `places` maps an idea's name to its place. */
+async function mockFound(page: Page, places: Record<string, number>, status = 200) {
+  const calls: { concept1: string; concept2: string; name: string }[] = []
+  await page.route('**/api/idea-lab/found', async (route: Route) => {
+    const body = route.request().postDataJSON()
+    calls.push(body)
+    return route.fulfill({ status, json: status === 200 ? { place: places[body.name] ?? null } : { error: 'unavailable' } })
+  })
+  return calls
+}
+
+/** The shared lab's answers: each pair's idea, and whether this player is the first to mix the pair. */
+async function mockSharedLab(page: Page, firstMixes: string[]) {
+  await page.route('**/api/idea-lab/combine', async (route: Route) => {
+    const { concept1, concept2 } = route.request().postDataJSON()
+    const key = pairKey(concept1, concept2)
+    return route.fulfill({ json: { ...TABLE[key], firstMix: firstMixes.includes(key) } })
+  })
+}
+
+/** Lets what is easing in finish first: a line caught half-faded reads to axe as low contrast. */
+const settled = (page: Page) =>
+  page.evaluate(() => Promise.all(document.getAnimations()
+    .filter(animation => animation.effect?.getTiming().iterations !== Infinity)
+    .map(animation => animation.finished.catch(() => undefined))))
+
+test.describe('first finds', () => {
+  test('the first player to reach an idea is told so, and its card keeps the mark after a reload', async ({ page }) => {
+    await mockSharedLab(page, ['jealousy+time'])
+    const found = await mockFound(page, { Loyalty: 1 })
+    await startLab(page)
+
+    // A hand-written idea is everyone's: nobody is asked who found it first
+    await combine(page, 'Love', 'Fear')
+    await expect(announcement(page)).toContainText('New discovery: Jealousy.')
+
+    await combine(page, 'Jealousy', 'Time')
+    await expect(announcement(page)).toHaveText('First find. Nobody had reached this idea before you.')
+    expect(found).toEqual([{ concept1: 'Jealousy', concept2: 'Time', name: 'Loyalty' }])
+
+    const bench = page.locator('[class*="wideBench"]')
+    await expect(bench).toContainText('First find')
+    await expect(bench).toContainText('Nobody had reached this idea before you.')
+    await expect(concept(page, 'Loyalty')).toContainText('first')
+    await expect(concept(page, 'Jealousy')).not.toContainText('first')
+
+    const cabinet = page.getByRole('region', { name: 'Your cabinet' })
+    const drawer = cabinet.getByRole('button', { name: 'Reread Loyalty first find' })
+    await drawer.click()
+    await expect(page.locator(`#${await drawer.getAttribute('aria-controls')}`)).toContainText('Nobody had reached this idea before you.')
+    await settled(page)
+    expect(await axeViolations(page)).toEqual([])
+
+    await page.reload()
+    await expect(concept(page, 'Loyalty')).toContainText('first')
+    await expect(cabinet.getByRole('button', { name: 'Reread Loyalty first find' })).toBeVisible()
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ideaLab_firstMixes') ?? '[]'))).toEqual(['jealousy+time'])
+
+    // Made again, the pair answers from the browser and still says whose find it was
+    await combine(page, 'Time', 'Jealousy')
+    await expect(announcement(page)).toHaveText(
+      'Loyalty, already in your concepts. Devotion that keeps showing up. First find. Nobody had reached this idea before you.'
+    )
+    expect(found).toHaveLength(1)
+  })
+
+  test('an early finder and a later one each hear where they stand, and only the early one gets a mark', async ({ page }) => {
+    await mockSharedLab(page, [])
+    await mockFound(page, { Loyalty: 4, Restlessness: 38 })
+    await startLab(page)
+    await combine(page, 'Love', 'Fear')
+    await expect(announcement(page)).toContainText('New discovery: Jealousy.')
+
+    await combine(page, 'Jealousy', 'Time')
+    await expect(announcement(page)).toHaveText('Early find. Only 3 other players had reached this before you.')
+    await expect(concept(page, 'Loyalty')).toContainText('early')
+
+    await combine(page, 'Chaos', 'Jealousy')
+    await expect(announcement(page)).toHaveText('37 other players had found this too.')
+    await expect(page.locator('[class*="wideBench"]')).toContainText('37 other players had found this too.')
+    await expect(concept(page, 'Restlessness')).not.toContainText(/first|early/)
+    expect(await axeViolations(page)).toEqual([])
+  })
+
+  test('a pair nobody had mixed is marked even when what it makes is already on the shelf', async ({ page }) => {
+    await mockSharedLab(page, ['jealousy+nature'])
+    const found = await mockFound(page, {})
+    await startLab(page)
+    await combine(page, 'Love', 'Fear')
+    await expect(announcement(page)).toContainText('New discovery: Jealousy.')
+
+    await combine(page, 'Jealousy', 'Nature')
+    await expect(announcement(page)).toContainText('Love, already in your concepts.')
+    await expect(announcement(page)).toContainText('First mix. Nobody had put these two together before you.')
+    expect(found).toEqual([])
+  })
+
+  test('when the shared lab cannot say who was first, the idea is kept all the same', async ({ page }) => {
+    await mockSharedLab(page, [])
+    await mockFound(page, {}, 500)
+    await startLab(page)
+    await combine(page, 'Love', 'Fear')
+    await expect(announcement(page)).toContainText('New discovery: Jealousy.')
+
+    await combine(page, 'Jealousy', 'Time')
+    await expect(announcement(page)).toHaveText('New discovery: Loyalty. Devotion that keeps showing up.')
+    await expect(concept(page, 'Loyalty')).not.toContainText(/first|early/)
+    await page.reload()
+    await expect(concept(page, 'Loyalty')).toBeVisible()
+  })
+
+  test('a save from before finds were counted loads as it was, and resetting clears the first mixes too', async ({ page }) => {
+    await mockSharedLab(page, [])
+    await mockFound(page, {})
+    await seed(page, {
+      ideaLab_discoveries: [{ id: 'jealousy', name: 'Jealousy', emoji: '💚', description: 'Old.' }, { id: 'dread', name: 'Dread', emoji: '⏳' }],
+      ideaLab_combinations: { 'fear+love': 'jealousy' },
+      ideaLab_firstMixes: ['dread+jealousy'],
+    })
+    await page.goto('/games/idea-lab')
+    await expect(concept(page, 'Dread')).toBeVisible()
+    await expect(concept(page, 'Dread')).not.toContainText(/first|early/)
+    await expect(owned(page)).toHaveCount(BASE_CONCEPTS + 2)
+
+    await page.getByRole('button', { name: 'Reset all discoveries' }).click()
+    await page.getByRole('button', { name: 'Reset', exact: true }).click()
+    await expect(owned(page)).toHaveCount(BASE_CONCEPTS)
+    expect(await page.evaluate(() => localStorage.getItem('ideaLab_firstMixes'))).toBeNull()
+  })
+})
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' })
 

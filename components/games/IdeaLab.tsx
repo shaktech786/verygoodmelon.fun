@@ -12,8 +12,10 @@ import styles from './IdeaLab.module.css'
 import { BASE_CONCEPTS, findKnownCombination, type Concept } from '@/lib/games/idea-lab/concepts'
 import { WORK_TITLES, goldsFor, isGolden, type GoldenIdea } from '@/lib/games/idea-lab/golds'
 import {
-  DEFAULT_PROGRESS, afterCombination, beginNextWork, parseCombinations, parseDiscoveries, parseProgress, type LabProgress,
+  DEFAULT_PROGRESS, afterCombination, beginNextWork, parseCombinations, parseDiscoveries, parseFirstMixes, parseProgress,
+  type LabProgress,
 } from '@/lib/games/idea-lab/progress'
+import { FIND_WORDS, FIRST_MIX_SENTENCE, findSentence, findTier } from '@/lib/games/idea-lab/finds'
 import { useReducedMotion } from '@/lib/hooks/useReducedMotion'
 import { useSense } from '@/lib/design/sense'
 import { FRESH_GOLD_ID, GoldShelf } from '@/components/games/idea-lab/GoldShelf'
@@ -28,6 +30,10 @@ interface CombinationResult {
   status: 'new' | 'known' | 'unresolved'
   /** The riddle a new gold answered. */
   riddle?: string
+  /** This player's place among everyone who has reached the idea, once the shared lab has said. */
+  found?: number
+  /** Nobody had mixed this pair before this player. */
+  firstMix?: boolean
 }
 
 type FocusTarget = 'concepts' | 'letter' | 'shelf'
@@ -35,6 +41,7 @@ type FocusTarget = 'concepts' | 'letter' | 'shelf'
 const STORAGE_KEY = 'ideaLab_discoveries'
 const COMBINATIONS_KEY = 'ideaLab_combinations'
 const PROGRESS_KEY = 'ideaLab_progress'
+const FIRST_MIXES_KEY = 'ideaLab_firstMixes'
 const NEW_HIGHLIGHT_MS = 2000
 const RESET_BUTTON_ID = 'idea-lab-reset'
 // From this width the bench and riddles sit in their own column beside the concepts.
@@ -70,6 +77,30 @@ interface CombineReply {
   name?: unknown
   emoji?: unknown
   description?: unknown
+  firstMix?: unknown
+}
+
+/** Tells the shared lab this player has reached an idea, and hears back their place among its finders, if it can say. */
+async function askForPlace(first: string, second: string, name: string): Promise<number | null> {
+  const response = await fetch('/api/idea-lab/found', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ concept1: first, concept2: second, name }),
+    signal: AbortSignal.timeout(REPLY_TIMEOUT_MS),
+  })
+  if (!response.ok) return null
+  const { place }: { place?: unknown } = await response.json()
+  return typeof place === 'number' && Number.isInteger(place) && place > 0 ? place : null
+}
+
+/** What sets a result apart, most notable first: a first find, a first mix, an early find, or company. */
+function standingOf(result: CombinationResult): { lead: string; sentence: string } | null {
+  const tier = findTier(result.found)
+  if (tier === 'first') return { lead: FIND_WORDS.first, sentence: findSentence(result.found) }
+  if (result.firstMix) return { lead: 'First mix', sentence: FIRST_MIX_SENTENCE }
+  if (tier === 'early') return { lead: FIND_WORDS.early, sentence: findSentence(result.found) }
+  if (tier === 'shared') return { lead: '', sentence: findSentence(result.found) }
+  return null
 }
 
 async function askForCombination(first: string, second: string): Promise<CombineReply> {
@@ -94,7 +125,9 @@ function announcementFor(result: CombinationResult): string {
     : result.status === 'new'
       ? `New discovery: ${result.name}.`
       : `${result.name}, already in your concepts.`
-  return result.description ? `${lead} ${result.description}` : lead
+  const standing = standingOf(result)
+  const told = standing ? `${standing.lead ? `${standing.lead}. ` : ''}${standing.sentence}` : ''
+  return [lead, result.description, told].filter(Boolean).join(' ')
 }
 
 function clueAnnouncement(gold: GoldenIdea, level: number): string {
@@ -121,6 +154,7 @@ function verticalNeighbour(buttons: (HTMLElement | undefined)[], from: number, d
 export default function IdeaLab() {
   const [discoveries, setDiscoveries] = useState<Concept[]>([])
   const [combinations, setCombinations] = useState<Record<string, string>>({})
+  const [firstMixes, setFirstMixes] = useState<string[]>([])
   const [progress, setProgress] = useState<LabProgress>(DEFAULT_PROGRESS)
   const [selectedConcepts, setSelectedConcepts] = useState<Concept[]>([])
   const [isCombining, setIsCombining] = useState(false)
@@ -164,12 +198,14 @@ export default function IdeaLab() {
     const savedDiscoveries = parseDiscoveries(localStorage.getItem(STORAGE_KEY))
     const savedCombinations = parseCombinations(localStorage.getItem(COMBINATIONS_KEY))
     const savedProgress = parseProgress(localStorage.getItem(PROGRESS_KEY))
+    const savedFirstMixes = parseFirstMixes(localStorage.getItem(FIRST_MIXES_KEY))
     // The site header is sticky, so the phone bench has to stop just below it.
     const headerHeight = document.querySelector('header')?.getBoundingClientRect().height
 
     queueMicrotask(() => {
       setDiscoveries(savedDiscoveries)
       setCombinations(savedCombinations)
+      setFirstMixes(savedFirstMixes)
       setProgress(savedProgress)
       if (headerHeight) setStickyTop(Math.round(headerHeight))
       if (savedDiscoveries.length > 0 || Object.keys(savedCombinations).length > 0) {
@@ -213,6 +249,32 @@ export default function IdeaLab() {
     const updated = { ...combinations, [getComboKey(c1, c2)]: resultId }
     setCombinations(updated)
     save(COMBINATIONS_KEY, updated)
+  }
+
+  const rememberFirstMix = (c1: Concept, c2: Concept) => {
+    const key = getComboKey(c1, c2)
+    if (firstMixes.includes(key)) return
+    const updated = [...firstMixes, key]
+    setFirstMixes(updated)
+    save(FIRST_MIXES_KEY, updated)
+  }
+
+  /**
+   * A new idea is kept at once; where the player stands among its finders arrives a moment later and is
+   * added to the idea where it is saved. Nothing is lost if the shared lab cannot say.
+   */
+  const learnPlace = async (c1: Concept, c2: Concept, made: Concept) => {
+    const place = await askForPlace(c1.name, c2.name, made.name).catch(() => null)
+    if (place === null) return
+    const withPlace = (list: Concept[]) => list.map(c => (c.id === made.id ? { ...c, found: place } : c))
+    // Read back from the browser, so a reset or a later discovery made while waiting is never undone
+    const saved = parseDiscoveries(localStorage.getItem(STORAGE_KEY))
+    if (!saved.some(c => c.id === made.id)) return
+    save(STORAGE_KEY, withPlace(saved))
+    setDiscoveries(withPlace)
+    setLastResult(current => (current && current.status === 'new' && current.name === made.name ? { ...current, found: place } : current))
+    const tier = findTier(place)
+    setAnnouncement(`${tier && tier !== 'shared' ? `${FIND_WORDS[tier]}. ` : ''}${findSentence(place)}`)
   }
 
   /** Every settled combination counts as a try toward the next clue; a new gold resets the count. */
@@ -267,6 +329,8 @@ export default function IdeaLab() {
         emoji: cached.emoji,
         description: cached.description ?? 'You have made this one before.',
         status: 'known',
+        found: cached.found,
+        firstMix: firstMixes.includes(getComboKey(concept1, concept2)),
       }, discoveries)
       return
     }
@@ -276,7 +340,8 @@ export default function IdeaLab() {
 
     try {
       // The hand-written pairs are answered here, so they still work on a flaky connection
-      const data = findKnownCombination(concept1.name, concept2.name) ?? await askForCombination(concept1.name, concept2.name)
+      const written = findKnownCombination(concept1.name, concept2.name)
+      const data: CombineReply = written ?? await askForCombination(concept1.name, concept2.name)
       if (typeof data?.name !== 'string' || !data.name.trim()) {
         throw new Error('Combination has no name')
       }
@@ -284,12 +349,21 @@ export default function IdeaLab() {
       const name: string = data.name.trim()
       const emoji: string = typeof data.emoji === 'string' && data.emoji ? data.emoji : '🔮'
       const description: string = typeof data.description === 'string' ? data.description : ''
+      const firstMix = !written && data.firstMix === true
+      if (firstMix) rememberFirstMix(concept1, concept2)
 
       const existingConcept = concepts.find(c => c.name.toLowerCase() === name.toLowerCase())
 
       if (existingConcept) {
         rememberCombination(concept1, concept2, existingConcept.id)
-        settle({ name: existingConcept.name, emoji: existingConcept.emoji, description: existingConcept.description ?? description, status: 'known' }, discoveries)
+        settle({
+          name: existingConcept.name,
+          emoji: existingConcept.emoji,
+          description: existingConcept.description ?? description,
+          status: 'known',
+          found: existingConcept.found,
+          firstMix,
+        }, discoveries)
         return
       }
 
@@ -305,7 +379,9 @@ export default function IdeaLab() {
       rememberCombination(concept1, concept2, newConcept.id)
       setNewConceptId(newConcept.id)
       const gold = golds.find(g => g.name.toLowerCase() === name.toLowerCase())
-      settle({ name, emoji, description, status: 'new', riddle: gold?.riddles[0] }, updatedDiscoveries)
+      settle({ name, emoji, description, status: 'new', riddle: gold?.riddles[0], firstMix }, updatedDiscoveries)
+      // Only an idea the shared lab made has finders to count; the hand-written ones are everyone's
+      if (!written) void learnPlace(concept1, concept2, newConcept)
     } catch (error) {
       // The bench already answers in its own words; a failed pair is not an error worth shouting about
       console.warn('Combination unresolved:', error)
@@ -385,8 +461,10 @@ export default function IdeaLab() {
     localStorage.removeItem(STORAGE_KEY)
     localStorage.removeItem(COMBINATIONS_KEY)
     localStorage.removeItem(PROGRESS_KEY)
+    localStorage.removeItem(FIRST_MIXES_KEY)
     setDiscoveries([])
     setCombinations({})
+    setFirstMixes([])
     setProgress(DEFAULT_PROGRESS)
     setFreshClue(null)
     setSelectedConcepts([])
@@ -433,20 +511,34 @@ export default function IdeaLab() {
   const currentRiddle = [...unsolved].reverse().find(index => (progress.hints[index] ?? 0) > 0) ?? unsolved[0]
   const currentLevel = currentRiddle === undefined ? 0 : progress.hints[currentRiddle] ?? 0
 
+  // A find is news once: reading an old idea again says so in the cabinet, not on the bench
+  const resultTier = lastResult?.status === 'new' ? findTier(lastResult.found) : null
+  const standing = lastResult && !isCombining && !resultIsGold ? standingOf(lastResult) : null
+  const standingNote = standing && (
+    <span className={styles.standing}>
+      {standing.lead && <b>{standing.lead}. </b>}
+      {standing.sentence}
+    </span>
+  )
+
   const cellTone = isCombining
     ? styles.cellCombining
     : resultIsGold
       ? `${styles.cellGold} ${reducedMotion ? '' : 'alchemist-gold-turn'}`
-      : lastResult?.status === 'new'
-        ? styles.cellNew
-        : ''
+      : resultTier === 'first'
+        ? styles.cellFirst
+        : lastResult?.status === 'new'
+          ? styles.cellNew
+          : ''
 
   const resultTag = !lastResult || isCombining
     ? null
     : resultIsGold
       ? 'Gold'
-      : lastResult.status === 'new'
-        ? 'New'
+      : lastResult.status === 'new' && resultTier && resultTier !== 'shared'
+        ? FIND_WORDS[resultTier]
+        : lastResult.status === 'new'
+          ? 'New'
         : lastResult.status === 'known'
           ? 'Already yours'
           : null
@@ -551,7 +643,7 @@ export default function IdeaLab() {
                       : resultIsGold && lastResult?.riddle
                         ? <span className={answerBeat}>Gold. It answers: <b>{lastResult.riddle}</b></span>
                         : lastResult?.description
-                          ? <>&ldquo;{lastResult.description}&rdquo;</>
+                          ? <>{standing?.lead && <b>{standing.lead}. </b>}&ldquo;{lastResult.description}&rdquo;{standing && !standing.lead && <> {standing.sentence}</>}</>
                           : !hasBench && benchHint}
                   </p>
                   {resultIsGold && !isCombining && (
@@ -589,6 +681,8 @@ export default function IdeaLab() {
                   {concepts.map(concept => {
                     const isSelected = selectedConcepts.some(c => c.id === concept.id)
                     const gold = !concept.isBase && isGolden(concept.name, progress.work)
+                    const tier = findTier(concept.found)
+                    const findWord = tier === 'first' ? 'first' : tier === 'early' ? 'early' : null
 
                     return (
                       <button
@@ -606,6 +700,7 @@ export default function IdeaLab() {
                           styles.chip,
                           !concept.isBase && styles.chipFound,
                           gold && styles.chipGold,
+                          tier === 'first' && styles.chipFirst,
                           isSelected && styles.chipChosen,
                           concept.id === newConceptId && styles.chipNew,
                           isCombining && styles.chipBusy,
@@ -617,6 +712,7 @@ export default function IdeaLab() {
                         <span aria-hidden="true">{concept.emoji}</span>
                         <span>{concept.name}</span>
                         {gold && <span className={styles.chipGoldWord} aria-hidden="true">gold</span>}
+                        {findWord && <span className={cn(styles.chipFindWord, tier === 'early' && styles.chipEarlyWord)} aria-hidden="true">{findWord}</span>}
                       </button>
                     )
                   })}
@@ -638,6 +734,7 @@ export default function IdeaLab() {
               {renderEquation(false)}
               <div className={styles.wideText} aria-hidden="true">
                 {lastResult?.description && !isCombining && <p>&ldquo;{lastResult.description}&rdquo;</p>}
+                {standingNote && <p>{standingNote}</p>}
                 {resultIsGold && lastResult?.riddle && (
                   <p className={answerBeat}>
                     <b>Gold.</b> It answers: <b>{lastResult.riddle}</b>

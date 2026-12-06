@@ -21,6 +21,7 @@ export const HINT_AFTER_TRIES = 5
 
 const isCount = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 0
 const isHint = (value: unknown): value is number => isCount(value) && value <= MAX_HINT
+const isPlace = (value: unknown): value is number => isCount(value) && value > 0
 
 function readJson(raw: string | null): unknown {
   if (!raw) return null
@@ -77,7 +78,19 @@ export function parseDiscoveries(raw: string | null): Concept[] {
   return value
     .filter((c): c is Concept =>
       typeof c === 'object' && c !== null && typeof c.id === 'string' && typeof c.name === 'string' && typeof c.emoji === 'string')
-    .map(({ id, name, emoji, description }) => (typeof description === 'string' ? { id, name, emoji, description } : { id, name, emoji }))
+    .map(({ id, name, emoji, description, found }) => ({
+      id,
+      name,
+      emoji,
+      ...(typeof description === 'string' ? { description } : {}),
+      ...(isPlace(found) ? { found } : {}),
+    }))
+}
+
+/** The pairs this player was the first of a season to mix, by the same key the saved combinations use. */
+export function parseFirstMixes(raw: string | null): string[] {
+  const value = readJson(raw)
+  return Array.isArray(value) ? value.filter((key): key is string => typeof key === 'string') : []
 }
 
 export function parseCombinations(raw: string | null): Record<string, string> {

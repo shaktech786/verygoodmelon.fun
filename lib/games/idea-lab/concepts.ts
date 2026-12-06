@@ -4,6 +4,8 @@ export interface Concept {
   emoji: string
   description?: string
   isBase?: boolean
+  /** This player's place among the players who reached the idea in its season: 1 was the first to find it. */
+  found?: number
 }
 
 export interface Combination {

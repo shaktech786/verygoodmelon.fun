@@ -1,0 +1,111 @@
+import { createClient } from '@supabase/supabase-js'
+import { noteDatabaseUnavailable } from '@/lib/supabase/unavailable'
+
+/**
+ * The lab every player shares: one answer per pair of ideas, and a count of how many players have
+ * reached each idea and each pair. Nothing kept here describes a person: there is no player id.
+ *
+ * Recipes are kept for good. Finds are counted per season, so starting a new season opens every
+ * "first find" again while every recipe stays. Change this one word to start a new season.
+ */
+export const FIND_SEASON = 'beta'
+
+/** A shared answer, and whether this player is the first of the season to make the pair. */
+export interface SharedMix {
+  name: string
+  emoji: string
+  description: string
+  firstMix: boolean
+}
+
+// The shared lab is a nicety: a slow database must never hold up a mix that the model could answer.
+const DATABASE_TIMEOUT_MS = 2500
+
+/** The same idea however it was typed: "Quiet  Intensity" and "quiet intensity" are one. */
+export const ideaKey = (name: string) => name.trim().toLowerCase().replace(/[\s-]+/g, ' ').replace(/’/g, '\'')
+
+/** The pair in either order. Idea names hold no '+', so two pairs never share a key. */
+export const pairKey = (first: string, second: string) => [ideaKey(first), ideaKey(second)].sort().join('+')
+
+function database() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!url || !key) return null
+  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
+}
+
+interface MixRow {
+  idea_name: string
+  idea_emoji: string
+  mix_description: string
+  mix_ordinal: number
+}
+
+const isMixRow = (row: unknown): row is MixRow => {
+  if (typeof row !== 'object' || row === null) return false
+  const { idea_name, idea_emoji, mix_description, mix_ordinal } = row as Record<string, unknown>
+  return typeof idea_name === 'string' && typeof idea_emoji === 'string'
+    && typeof mix_description === 'string' && typeof mix_ordinal === 'number'
+}
+
+/** Runs one database function, answering null when the lab has no database or it does not reply in time. */
+async function call(name: string, args: Record<string, unknown>): Promise<unknown> {
+  const db = database()
+  if (!db) return null
+  try {
+    const { data, error } = await db.rpc(name, args).abortSignal(AbortSignal.timeout(DATABASE_TIMEOUT_MS))
+    if (error) throw error
+    return data
+  } catch (cause) {
+    noteDatabaseUnavailable('The Alchemist\'s shared lab', cause)
+    return null
+  }
+}
+
+function asSharedMix(data: unknown): SharedMix | null {
+  const row = Array.isArray(data) ? data[0] : data
+  if (!isMixRow(row)) return null
+  return { name: row.idea_name, emoji: row.idea_emoji, description: row.mix_description, firstMix: row.mix_ordinal === 1 }
+}
+
+/** What this pair already makes for everyone, or null when nobody has mixed it (or the lab cannot say). */
+export async function findSharedMix(first: string, second: string): Promise<SharedMix | null> {
+  return asSharedMix(await call('alchemist_shared_mix', { p_pair_key: pairKey(first, second), p_season: FIND_SEASON }))
+}
+
+/**
+ * Keeps a new mix for everyone and answers with what is now the shared answer for the pair, which
+ * is another player's if they mixed it a moment sooner. Null when the lab could not keep it.
+ */
+export async function saveSharedMix(
+  first: string,
+  second: string,
+  result: { name: string; emoji: string; description: string },
+  handWritten: boolean,
+): Promise<SharedMix | null> {
+  return asSharedMix(await call('alchemist_save_mix', {
+    p_pair_key: pairKey(first, second),
+    p_first: first.trim(),
+    p_second: second.trim(),
+    p_idea_key: ideaKey(result.name),
+    p_name: result.name,
+    p_emoji: result.emoji,
+    p_description: result.description,
+    p_hand_written: handWritten,
+    p_season: FIND_SEASON,
+  }))
+}
+
+/**
+ * Counts a player reaching an idea for the first time, and answers with their place among this
+ * season's finders (1 is the first). Null when the pair does not make that idea, the idea is a
+ * hand-written one, or the lab cannot say.
+ */
+export async function countIdeaFind(first: string, second: string, name: string): Promise<number | null> {
+  const place = await call('alchemist_found_idea', {
+    p_pair_key: pairKey(first, second),
+    p_idea_key: ideaKey(name),
+    p_season: FIND_SEASON,
+  })
+  return typeof place === 'number' && Number.isInteger(place) && place > 0 ? place : null
+}

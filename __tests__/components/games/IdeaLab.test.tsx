@@ -70,7 +70,8 @@ describe('IdeaLab', () => {
     fireEvent.click(concept('Jealousy'))
     fireEvent.click(concept('Chaos'))
     await waitFor(() => expect(status()).toHaveTextContent('New discovery: Restlessness. A heart that cannot settle.'))
-    expect(mockFetch).toHaveBeenCalledTimes(1)
+    // The hand-written pair was answered in the page; only the second pair was sent to be mixed
+    expect(mockFetch.mock.calls.filter(([url]) => url === '/api/idea-lab/combine')).toHaveLength(1)
   })
 
   it('keeps loading discoveries saved before riddles and Works existed', async () => {

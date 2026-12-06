@@ -105,6 +105,14 @@ export default function PrivacyPage() {
             remembers which ones you answered so you are not asked twice.
           </li>
           <li>
+            <Term>Mixes in The Alchemist.</Term> When you mix two ideas, the pair and the idea it
+            made are kept in a shared collection, so the next player who mixes the same pair gets
+            the same answer. We also count how many players have reached each idea and each pair,
+            which is how the game can tell you that you found one first. No name or identifier is
+            kept with any of it. Your own shelf and your &ldquo;first find&rdquo; marks stay in
+            your browser.
+          </li>
+          <li>
             <Term>Requests for a new thinker.</Term> Your name, email address, and the details of
             your request, so we can reply. You will receive a confirmation email.
           </li>

@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import type { Concept } from '@/lib/games/idea-lab/concepts'
 import { isGolden } from '@/lib/games/idea-lab/golds'
 import { cabinetOrder, recipeFor } from '@/lib/games/idea-lab/cabinet'
+import { FIND_WORDS, findSentence, findTier } from '@/lib/games/idea-lab/finds'
 import { Icon } from '@/components/seedpress/icons/Icon'
 import { cn } from '@/lib/utils/cn'
 import styles from '../IdeaLab.module.css'
@@ -86,10 +87,12 @@ export function IdeaCabinet({ discoveries, combinations, concepts, wide }: IdeaC
               {shelved.map(concept => {
                 const reading = concept.id === readingId
                 const gold = goldInAnyWork(concept.name)
+                const tier = findTier(concept.found)
+                const findWord = tier && tier !== 'shared' ? FIND_WORDS[tier].toLowerCase() : null
                 const recipe = reading ? recipeFor(concept.id, combinations, concepts) : null
                 const panelId = `idea-cabinet-${concept.id}`
                 return (
-                  <li key={concept.id} className={cn(styles.drawer, gold && styles.drawerGold, reading && styles.drawerReading)}>
+                  <li key={concept.id} className={cn(styles.drawer, gold && styles.drawerGold, tier === 'first' && styles.drawerFirst, reading && styles.drawerReading)}>
                     <button
                       ref={element => {
                         if (!element) return
@@ -106,11 +109,13 @@ export function IdeaCabinet({ discoveries, combinations, concepts, wide }: IdeaC
                       <span aria-hidden="true">{concept.emoji}</span>
                       <span className={styles.drawerName}><span className="sr-only">Reread</span> {concept.name}</span>
                       {gold && <span className={styles.drawerGoldWord}>gold</span>}
+                      {findWord && <span className={cn(styles.drawerFindWord, tier === 'early' && styles.drawerEarlyWord)}>{findWord}</span>}
                     </button>
                     <div id={panelId} hidden={!reading} className={cn(styles.reading, styles.arrive)}>
                       {reading && (
                         <>
                           <p>{concept.description ? <>&ldquo;{concept.description}&rdquo;</> : 'Made, and kept without a note.'}</p>
+                          {tier && <p className={styles.made}>{findSentence(concept.found)}</p>}
                           {recipe && (
                             <p className={styles.made}>
                               Made from <span aria-hidden="true">{recipe[0].emoji} </span>{recipe[0].name} and <span aria-hidden="true">{recipe[1].emoji} </span>{recipe[1].name}
