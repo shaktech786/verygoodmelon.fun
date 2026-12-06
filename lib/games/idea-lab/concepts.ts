@@ -224,3 +224,12 @@ const KNOWN_BY_NAME = new Map<string, Combination>(
 export function findKnownResult(name: string): Combination | undefined {
   return KNOWN_BY_NAME.get(name.trim().toLowerCase())
 }
+
+/**
+ * Every name the lab already answers for by hand, the starting ideas included. An open-ended mix is asked
+ * to stay off these, so each one, and every gold among them, is only ever made by its own recipe.
+ */
+export const HAND_WRITTEN_NAMES: readonly string[] = [
+  ...BASE_CONCEPTS.map(concept => concept.name),
+  ...new Set(Object.values(KNOWN_COMBINATIONS).map(combination => combination.name)),
+]

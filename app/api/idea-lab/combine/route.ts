@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { GEMINI_MODEL, MINIMAL_THINKING, getGemini } from '@/lib/ai/gemini'
+import { moderateSubmission, soundsLikeDistress } from '@/lib/games/community-words/moderation'
 import { findKnownCombination, findKnownResult } from '@/lib/games/idea-lab/concepts'
+import { buildMixPrompt } from '@/lib/games/idea-lab/mix-prompt'
 
 // Concepts are short names; anything longer is not from the game and would only cost model tokens.
 const MAX_CONCEPT_LENGTH = 60
@@ -18,6 +20,11 @@ function oneLine(text: string): string {
   if (line.length <= MAX_DESCRIPTION_LENGTH) return line
   const cut = line.slice(0, MAX_DESCRIPTION_LENGTH - 1)
   return `${cut.slice(0, cut.lastIndexOf(' '))}…`
+}
+
+/** Mixes may land somewhere hard, so what comes back is read once more before the player keeps it for good. */
+function pointsAtHarm(text: string): boolean {
+  return soundsLikeDistress(text) || !moderateSubmission(text).ok
 }
 
 export async function POST(request: NextRequest) {
@@ -38,24 +45,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Use AI for unknown combinations
-    const prompt = `Two ideas are being mixed in a calm, reflective game where an alchemist turns heavy feelings into wiser ones: "${concept1.trim()}" and "${concept2.trim()}".
-
-Name the idea they become together. The best answer makes the player pause and think "oh, that is true".
-
-Rules:
-1. The name must be a real, recognisable English word or a well-known short phrase (1-3 words) that a thoughtful reader would know. Never invent or blend words.
-2. It must be different from both inputs and not a near-synonym of either. It should feel like what happens when the two meet.
-3. The description is one plain sentence of at most 16 words that reveals the hidden link between them, like a line from a wise friend's notebook. Not a dictionary definition, and never a list.
-4. If the mix is heavy (loss, fear, conflict), name it honestly but find its humane side. No despair, no clichés.
-5. One fitting emoji.
-
-Examples of the tone:
-Love + Death = Grief: "Love does not end where life does. It turns into longing."
-Fear + Order = Perfectionism: "Fear, dressed up as high standards."
-Time + Other = Friendship: "A stranger, given enough time, becomes a friend."
-
-Respond with only this JSON:
-{"name": "Name", "emoji": "🔮", "description": "One sentence."}`
+    const prompt = buildMixPrompt(concept1, concept2)
 
     const result = await getGemini().models.generateContent({
       model: GEMINI_MODEL,
@@ -82,15 +72,23 @@ Respond with only this JSON:
       throw new Error('Combination has no usable concept name')
     }
 
+    const description = typeof parsed.description === 'string' && parsed.description.trim() ? oneLine(parsed.description) : ''
+    // A hard idea is welcome here; words that point at harm are not, and nothing is kept for them
+    if (pointsAtHarm(`${name}. ${description}`)) {
+      throw new Error('Combination is not one to keep')
+    }
+
+    // A mix that lands on a hand-written idea is that same concept, so it keeps the idea's name and emoji.
+    // Its line stays the one written for this pair: the hand-written line belongs to another recipe.
     const written = findKnownResult(name)
-    if (written) return NextResponse.json(written)
+    if (written) {
+      return NextResponse.json({ name: written.name, emoji: written.emoji, description: description || written.description })
+    }
 
     return NextResponse.json({
       name,
       emoji: typeof parsed.emoji === 'string' && parsed.emoji.trim() ? [...parsed.emoji.trim()].slice(0, 4).join('') : '🔮',
-      description: typeof parsed.description === 'string' && parsed.description.trim()
-        ? oneLine(parsed.description)
-        : 'An idea that is easier to feel than to say.'
+      description: description || 'An idea that is easier to feel than to say.'
     })
 
   } catch (error) {

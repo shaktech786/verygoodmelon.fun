@@ -218,12 +218,72 @@ describe('POST /api/idea-lab/combine', () => {
     expect(data.description.length).toBeLessThanOrEqual(160)
   })
 
-  it('gives an open-ended mix that lands on a hand-written result its own emoji and words', async () => {
+  it('keeps a mix that lands on a hand-written idea as that idea, with the line written for this pair', async () => {
     modelReply({ name: 'legacy', emoji: '🏛️', description: 'Art that outlives the hand that made it.' })
 
     const { status, data } = await combine('Art', 'Karma')
 
     expect(status).toBe(200)
+    // Same concept, so its name and emoji; the hand-written line, "What remains after we are gone.", is about Time and Death
+    expect(data).toEqual({ name: 'Legacy', emoji: '📜', description: 'Art that outlives the hand that made it.' })
+  })
+
+  it('falls back to the hand-written line when such a mix comes back with no line of its own', async () => {
+    modelReply({ name: 'Legacy', emoji: '🏛️', description: '   ' })
+
+    const { data } = await combine('Art', 'Karma')
+
     expect(data).toEqual({ name: 'Legacy', emoji: '📜', description: 'What remains after we are gone.' })
+  })
+
+  it('asks for where the mix really lands, hard answers included, without a silver lining it did not earn', async () => {
+    await combine('Love', 'Denial')
+
+    const prompt = JSON.stringify(generateContent.mock.calls[0][0])
+    expect(prompt).toMatch(/light or heavy/i)
+    expect(prompt).toMatch(/name that plainly/i)
+    expect(prompt).toMatch(/never add a silver lining/i)
+    // Honest is not the same as bleak: two light ideas still make a light one
+    expect(prompt).toMatch(/never force gloom/i)
+    expect(prompt).not.toMatch(/humane side/i)
+  })
+
+  it('asks for an answer that needs both ideas', async () => {
+    await combine('Leisure', 'Perfectionism')
+
+    const prompt = JSON.stringify(generateContent.mock.calls[0][0])
+    expect(prompt).toMatch(/both ideas must be needed/i)
+  })
+
+  it('tells the model which names other recipes already own, golds included', async () => {
+    await combine('Dread', 'Hope')
+
+    const prompt = JSON.stringify(generateContent.mock.calls[0][0])
+    expect(prompt).toMatch(/must not be any of them/i)
+    for (const taken of ['Courage', 'Acceptance', 'Gratitude', 'Patience', 'Hope']) {
+      expect(prompt).toContain(taken)
+    }
+  })
+
+  it('keeps a hard idea that is named calmly', async () => {
+    modelReply({ name: 'Burnout', emoji: '🪫', description: 'Going fast for so long that the tank runs dry.' })
+
+    const { status, data } = await combine('Momentum', 'Overwhelm')
+
+    expect(status).toBe(200)
+    expect(data.name).toBe('Burnout')
+  })
+
+  it('keeps nothing when the words that come back point at harm', async () => {
+    for (const reply of [
+      { name: 'Self-Harm', emoji: '🩹', description: 'Pain turned inward.' },
+      { name: 'Despair', emoji: '🌑', description: 'The feeling that there is no way out.' },
+    ]) {
+      modelReply(reply)
+      const { status, data } = await combine('Insecurity', 'Control')
+
+      expect(status).toBe(503)
+      expect(data.name).toBeUndefined()
+    }
   })
 })
