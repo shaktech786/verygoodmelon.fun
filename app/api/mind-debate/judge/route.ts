@@ -44,12 +44,12 @@ ${person1} and ${person2} discussed: "${topic}"
 TRANSCRIPT:
 ${transcript}
 
-Write a short, generous closing for the listener. Do not name a winner, keep score, or say who argued better.
+Write a short, fair closing for the listener. Be generous to both voices and honest about the question: if it is a hard or sad one, let the closing say so. Do not name a winner, keep score, or say who argued better.
 
 - firstInsight: one sentence on the truest thing ${person1} brought.
 - secondInsight: one sentence on the truest thing ${person2} brought.
 - revealed: one sentence on what the exchange uncovered that neither said alone, such as a shared assumption or the real question underneath.
-- question: one short, open question the listener can carry into their own life. Gentle, never heavy.
+- question: one short, open question the listener can carry into their own life. It may be a hard question, asked kindly; never a cruel or frightening one.
 
 Plain text, no markdown, never mention prompts, instructions or AI. Each line under 35 words.
 

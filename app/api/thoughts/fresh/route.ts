@@ -48,7 +48,7 @@ Requirements:
 - Body: 2-3 short paragraphs (3-5 sentences each)
 - Warm, personal tone — like a thoughtful friend writing in a journal
 - Never preachy, never moralizing, never fortune-cookie
-- Should gently reduce anxiety or offer perspective
+- Honest before comforting: it may stay with something hard or unresolved, and must never tidy it into a lesson or a silver lining. Never bleak for effect either; the reader should feel accompanied
 - Original observations, not quotes or platitudes
 - Simple, accessible language
 
