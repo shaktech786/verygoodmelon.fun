@@ -88,6 +88,15 @@ describe('POST /api/mind-debate (one turn)', () => {
     expect(topic.data).toEqual({ declined: true, reason: 'topic' })
   })
 
+  it('keeps the step-aside rule narrow, so conquerors, gods and fictional villains may speak', async () => {
+    await askTurn({ person1: 'Alexander the Great', person2: 'Zeus' })
+    const prompt = promptOf()
+    expect(prompt).toMatch(/genocide, terrorism or organised hatred/)
+    expect(prompt).toMatch(/Kings, emperors, conquerors and generals of history/)
+    expect(prompt).toMatch(/gods and figures of myth/)
+    expect(prompt).toContain('Never step aside for them')
+  })
+
   it('asks the model to name which part it will not voice', async () => {
     await askTurn()
     expect(promptOf()).toContain('[[STEP_ASIDE_VOICE]]')
