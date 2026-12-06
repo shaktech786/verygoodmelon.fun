@@ -506,4 +506,10 @@
     padding-inline: var(--game-gutter);
     scroll-padding-inline: var(--game-gutter);
   }
+
+  /* The setup tray rests over the deck, so it covers the same width and no card shows beside it */
+  .setupTray {
+    margin-inline: calc(-1 * var(--game-gutter));
+    padding-inline: var(--game-gutter);
+  }
 }

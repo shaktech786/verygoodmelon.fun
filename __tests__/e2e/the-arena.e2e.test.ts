@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import { test, expect as baseExpect, type Page, type Route } from '@playwright/test'
+import { test, expect as baseExpect, type Locator, type Page, type Route } from '@playwright/test'
 import { expectKeepsakeSaves } from './helpers/keepsake'
 import { expectOneGo, expectStillCare } from './helpers/design'
 
@@ -548,6 +548,29 @@ test.describe('The Arena', () => {
     await page.getByRole('button', { name: 'Begin' }).click()
     await expect(closing(page)).toBeVisible()
     expect(turns[0]).toMatchObject({ person1: 'The Moon', person2: 'The Sun', topic: 'Is it better to shine or to reflect?' })
+  })
+
+  test('writing your own pairing comes first: the fields sit above the ready-made deck, and Begin follows both', async ({ page }) => {
+    await mockDebate(page)
+    await openArena(page)
+    const top = async (locator: Locator) => (await locator.boundingBox())!.y
+    const deck = page.getByRole('group', { name: 'Pairings' })
+    expect(await top(page.getByLabel('First debater'))).toBeLessThan(await top(deck))
+    expect(await top(page.getByLabel('Topic'))).toBeLessThan(await top(deck))
+
+    // Tab order follows the page: the three fields, then the deck
+    await page.getByLabel('First debater').focus()
+    await page.keyboard.press('Tab')
+    await expect(page.getByLabel('Second debater')).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(page.getByLabel('Topic')).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(deck.getByRole('button').first()).toBeFocused()
+
+    // Enter in a field still begins the debate, with the deck now inside the same form
+    await setUp(page, 'Alexander the Great', 'Zeus', 'Is glory worth its price?')
+    await page.getByLabel('Topic').press('Enter')
+    await expect(closing(page)).toBeVisible()
   })
 
   test('arrow keys and Tab move between the cards, and Enter picks one', async ({ page }) => {

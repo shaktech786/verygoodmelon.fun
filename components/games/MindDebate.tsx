@@ -508,78 +508,87 @@ export default function MindDebate() {
   if (phase === 'setup') {
     return (
       <div className={cn(styles.arena, 'max-w-3xl mx-auto')} role="region" aria-label="Debate setup">
-        <p id="deck-hint" className="text-center mb-3 sm:mb-4">
-          Pick two minds and a question, or write your own.
-        </p>
-        <PairingDeck selected={selectedCard} onPick={pickPairing} onWriteOwn={writeOwn} />
-
-        <form onSubmit={handleStart} className="mt-5 sm:mt-6 max-w-xl mx-auto space-y-4">
-          <div className="grid grid-cols-2 gap-3 sm:gap-4">
-            <div className="sp-slip min-w-0">
-              <label htmlFor="person1" className="sp-slip__label">
-                <span className={styles.fieldLabel}>
-                  <VoiceMarker second={false} />
-                  First debater
-                </span>
-              </label>
-              <input
-                ref={person1Ref}
-                id="person1"
-                type="text"
-                value={person1}
-                onChange={(e) => setPerson1(e.target.value)}
-                placeholder="e.g. Socrates"
-                maxLength={NAME_MAX}
-                className="sp-slip__input"
-                autoComplete="off"
-              />
+        {/* Writing your own pairing is the heart of the game, so its fields come first and the ready-made deck follows.
+            The tray stays a direct child of the form, and as wide as the deck, so it can rest on the bottom of the screen the whole way down. */}
+        <form onSubmit={handleStart}>
+          <p className="text-center mb-3 sm:mb-4">Name any two minds and give them a question.</p>
+          <div className="max-w-xl mx-auto space-y-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
+              <div className="sp-slip min-w-0">
+                <label htmlFor="person1" className="sp-slip__label">
+                  <span className={styles.fieldLabel}>
+                    <VoiceMarker second={false} />
+                    First debater
+                  </span>
+                </label>
+                <input
+                  ref={person1Ref}
+                  id="person1"
+                  type="text"
+                  value={person1}
+                  onChange={(e) => setPerson1(e.target.value)}
+                  placeholder="e.g. Socrates"
+                  maxLength={NAME_MAX}
+                  className="sp-slip__input"
+                  autoComplete="off"
+                />
+              </div>
+              <div className="sp-slip min-w-0">
+                <label htmlFor="person2" className="sp-slip__label">
+                  <span className={styles.fieldLabel}>
+                    <VoiceMarker second />
+                    Second debater
+                  </span>
+                </label>
+                <input
+                  id="person2"
+                  type="text"
+                  value={person2}
+                  onChange={(e) => setPerson2(e.target.value)}
+                  placeholder="e.g. Nietzsche"
+                  maxLength={NAME_MAX}
+                  className="sp-slip__input"
+                  autoComplete="off"
+                />
+              </div>
             </div>
-            <div className="sp-slip min-w-0">
-              <label htmlFor="person2" className="sp-slip__label">
-                <span className={styles.fieldLabel}>
-                  <VoiceMarker second />
-                  Second debater
-                </span>
+
+            <div className="sp-slip">
+              <label htmlFor="topic" className="sp-slip__label">
+                Topic
               </label>
               <input
-                id="person2"
+                ref={topicRef}
+                id="topic"
                 type="text"
-                value={person2}
-                onChange={(e) => setPerson2(e.target.value)}
-                placeholder="e.g. Nietzsche"
-                maxLength={NAME_MAX}
+                value={topic}
+                onChange={(e) => setTopic(e.target.value)}
+                placeholder="e.g. Is free will an illusion?"
+                maxLength={TOPIC_MAX}
                 className="sp-slip__input"
                 autoComplete="off"
               />
             </div>
           </div>
 
-          <div className="sp-slip">
-            <label htmlFor="topic" className="sp-slip__label">
-              Topic
-            </label>
-            <input
-              ref={topicRef}
-              id="topic"
-              type="text"
-              value={topic}
-              onChange={(e) => setTopic(e.target.value)}
-              placeholder="e.g. Is free will an illusion?"
-              maxLength={TOPIC_MAX}
-              className="sp-slip__input"
-              autoComplete="off"
-            />
+          <p id="deck-hint" className="text-center mt-6 sm:mt-8 mb-1">
+            Or start from a ready-made pairing.
+          </p>
+          <PairingDeck selected={selectedCard} onPick={pickPairing} onWriteOwn={writeOwn} />
+
+          <div className="mt-3 sm:mt-4 max-w-xl mx-auto">
+            <PaceToggle checked={turnByTurn} onChange={chooseTurnByTurn} />
           </div>
 
-          <PaceToggle checked={turnByTurn} onChange={chooseTurnByTurn} />
-
-          <StickyTray className="flex flex-wrap items-center gap-3">
-            <Go ref={startRef} type="submit" unavailable={canStart ? undefined : 'Pick two minds and a question first.'}>
-              Begin
-            </Go>
-            <Stamp icon="dice" onClick={handleSurprise}>
-              Surprise me
-            </Stamp>
+          <StickyTray className={cn(styles.setupTray, 'mt-4')}>
+            <div className="max-w-xl mx-auto flex flex-wrap items-center gap-3">
+              <Go ref={startRef} type="submit" unavailable={canStart ? undefined : 'Name two minds and a question first.'}>
+                Begin
+              </Go>
+              <Stamp icon="dice" onClick={handleSurprise}>
+                Surprise me
+              </Stamp>
+            </div>
           </StickyTray>
         </form>
       </div>
