@@ -8,6 +8,8 @@ import { SiteAnalytics } from "@/components/SiteAnalytics";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { FeedbackDialog } from "@/components/FeedbackDialog";
 import { ServiceWorkerRegistration } from "@/components/ServiceWorkerRegistration";
+import { FreshPageNotice } from "@/components/FreshPageNotice";
+import { liveBuild } from "@/lib/build";
 import { CareModeProvider } from "@/components/games/CareMode";
 import { ACCESSIBILITY_BOOT_SCRIPT } from "@/lib/accessibility/boot-script";
 import { KEPT_BOOT_SCRIPT } from "@/lib/games/kept-boot";
@@ -91,6 +93,7 @@ export default function RootLayout({
           Skip to main content
         </a>
         <Header />
+        <FreshPageNotice build={liveBuild()} />
         <CareModeProvider>
           <ErrorBoundary>
             <main id="main-content" className="min-h-screen" role="main">
