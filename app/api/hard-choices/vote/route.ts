@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import type { TablesInsert } from '@/types/database'
+import { DILEMMAS } from '@/lib/games/hard-choices/dilemmas'
+
+const DILEMMA_IDS = new Set(DILEMMAS.map((dilemma) => dilemma.id))
 
 export async function POST(request: NextRequest) {
   try {
@@ -9,6 +12,13 @@ export async function POST(request: NextRequest) {
     if (!dilemmaId || !choice) {
       return NextResponse.json(
         { error: 'Missing dilemmaId or choice' },
+        { status: 400 }
+      )
+    }
+
+    if (typeof dilemmaId !== 'string' || !DILEMMA_IDS.has(dilemmaId)) {
+      return NextResponse.json(
+        { error: 'Unknown dilemma' },
         { status: 400 }
       )
     }

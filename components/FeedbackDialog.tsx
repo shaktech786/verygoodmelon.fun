@@ -6,6 +6,7 @@ import { Note } from '@/components/seedpress/Note'
 import { NoteDialog } from '@/components/seedpress/NoteDialog'
 import { Stamp } from '@/components/seedpress/Stamp'
 import { StatusLine } from '@/components/seedpress/StatusLine'
+import { MAX_FEEDBACK_LENGTH } from '@/lib/feedback/issue'
 
 const OPEN_FEEDBACK_EVENT = 'verygoodmelon:open-feedback'
 
@@ -121,6 +122,7 @@ export function FeedbackDialog() {
             placeholder="What happened, or what would you like to see?"
             className="sp-field__input"
             rows={5}
+            maxLength={MAX_FEEDBACK_LENGTH}
             required
             disabled={isSubmitting}
             aria-describedby="feedback-public-note"

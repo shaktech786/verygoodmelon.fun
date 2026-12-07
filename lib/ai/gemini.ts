@@ -28,15 +28,23 @@ export const MINIMAL_THINKING = {
 } as const
 
 /**
+ * How long one Gemini request may take. The SDK aborts the underlying fetch
+ * when it runs out, so a stalled model rejects into the caller's written
+ * fallback instead of holding the visitor (and the function) open.
+ */
+export const GEMINI_TIMEOUT_MS = 9_000
+
+/**
  * Client for API routes. Throws when the key is missing so the route's own
- * catch block can serve its deterministic fallback.
+ * catch block can serve its deterministic fallback. Every request made
+ * through it is cancelled after GEMINI_TIMEOUT_MS.
  */
 export function getGemini(): GoogleGenAI {
   const apiKey = process.env.GOOGLE_GEMINI_API_KEY
   if (!apiKey) {
     throw new Error('GOOGLE_GEMINI_API_KEY environment variable is not configured')
   }
-  return new GoogleGenAI({ apiKey })
+  return new GoogleGenAI({ apiKey, httpOptions: { timeout: GEMINI_TIMEOUT_MS } })
 }
 
 let genAI: GoogleGenAI | null = null

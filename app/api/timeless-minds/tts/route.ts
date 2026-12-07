@@ -1,7 +1,18 @@
-import { NextResponse } from 'next/server'
+import { NextResponse, type NextRequest } from 'next/server'
+import { clientAddress, createRateLimiter } from '@/lib/games/community-words/rateLimit'
 import { getElevenLabsVoice } from '@/lib/games/timeless-minds/elevenlabs-voices'
+import {
+  MAX_THINKER_ID_LENGTH,
+  MAX_TTS_TEXT_LENGTH,
+  TTS_DAILY_CHARACTER_BUDGET,
+  TTS_PER_CLIENT,
+  createDailyBudget,
+} from '@/lib/games/timeless-minds/tts-guard'
 
 const ELEVENLABS_API_URL = 'https://api.elevenlabs.io/v1'
+
+const isLimited = createRateLimiter(TTS_PER_CLIENT)
+const spendCharacters = createDailyBudget(TTS_DAILY_CHARACTER_BUDGET)
 
 /**
  * POST /api/timeless-minds/tts
@@ -9,16 +20,34 @@ const ELEVENLABS_API_URL = 'https://api.elevenlabs.io/v1'
  * Converts text to speech using ElevenLabs API.
  * Returns PCM16 audio data at 16kHz (required by Simli).
  *
- * Falls back to a simple response if ElevenLabs is unavailable.
+ * Falls back to a simple response if ElevenLabs is unavailable. Every
+ * refusal carries `fallback: true`, which the page answers with the
+ * browser's own voice.
  */
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   try {
-    const { text, thinkerId } = await request.json()
+    const body: unknown = await request.json().catch(() => null)
+    const { text: rawText, thinkerId } = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>
+    const text = typeof rawText === 'string' ? rawText.trim() : ''
 
-    if (!text || !thinkerId) {
+    if (!text || typeof thinkerId !== 'string' || !thinkerId || thinkerId.length > MAX_THINKER_ID_LENGTH) {
       return NextResponse.json(
-        { error: 'Missing text or thinkerId' },
+        { error: 'Missing text or thinkerId', fallback: true },
         { status: 400 }
+      )
+    }
+
+    if (text.length > MAX_TTS_TEXT_LENGTH) {
+      return NextResponse.json(
+        { error: 'Text too long', fallback: true },
+        { status: 413 }
+      )
+    }
+
+    if (isLimited(clientAddress(request))) {
+      return NextResponse.json(
+        { error: 'Too many requests', fallback: true },
+        { status: 429, headers: { 'Retry-After': String(TTS_PER_CLIENT.windowMs / 1000) } }
       )
     }
 
@@ -26,6 +55,14 @@ export async function POST(request: Request) {
     if (!apiKey) {
       return NextResponse.json(
         { error: 'ElevenLabs API key not configured', fallback: true },
+        { status: 503 }
+      )
+    }
+
+    if (!spendCharacters(text.length)) {
+      console.error('TTS daily character budget reached')
+      return NextResponse.json(
+        { error: 'Voice unavailable for now', fallback: true },
         { status: 503 }
       )
     }
