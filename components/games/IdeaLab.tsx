@@ -16,6 +16,7 @@ import {
   type LabProgress,
 } from '@/lib/games/idea-lab/progress'
 import { FIND_WORDS, FIRST_MIX_SENTENCE, findSentence, findTier } from '@/lib/games/idea-lab/finds'
+import { CAUGHT_UP_NOTE, CLAIMS_PER_ASK, parsePlaces, unclaimed, type Claim, type Making } from '@/lib/games/idea-lab/catch-up'
 import { arrivedTools, nextToolHint, toolConcept, toolOf, type Tool } from '@/lib/games/idea-lab/tools'
 import { earnedStarters, isSorting, newlyWhole, unsorted, wholeAnnouncement } from '@/lib/games/idea-lab/sets'
 import { asTraits, type Traits } from '@/lib/games/idea-lab/traits'
@@ -58,6 +59,8 @@ const PROGRESS_KEY = 'ideaLab_progress'
 const FIRST_MIXES_KEY = 'ideaLab_firstMixes'
 const SEEN_TOOLS_KEY = 'ideaLab_tools'
 const DAILY_KEY = 'ideaLab_daily'
+// Ideas the lab has been asked to catch up on, so each is asked about once
+const ASKED_KEY = 'ideaLab_asked'
 // The day this browser's answer was last counted among the day's solvers. Kept through a reset, so starting again never counts twice.
 const DAILY_TOLD_KEY = 'ideaLab_dailyTold'
 const NEW_HIGHLIGHT_MS = 2000
@@ -131,8 +134,16 @@ async function askForTraits(names: readonly string[]): Promise<Map<string, Trait
 // One request sorts a cabinet a screenful at a time
 const TRAITS_PER_ASK = 40
 
-/** How an idea was made: two ideas mixed, or one tool used on one idea. */
-type Making = { concept1: string; concept2: string } | { tool: string; concept: string }
+/** Asks where this player stands among the finders of ideas they already hold; null when the lab cannot say. */
+async function askForPlaces(claims: readonly Claim[]): Promise<Map<string, number> | null> {
+  const response = await fetch('/api/idea-lab/claims', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ claims }),
+    signal: AbortSignal.timeout(REPLY_TIMEOUT_MS),
+  })
+  return response.ok ? parsePlaces(await response.json()) : null
+}
 
 /** Tells the shared lab this player has reached an idea, and hears back their place among its finders, if it can say. */
 async function askForPlace(making: Making, name: string): Promise<number | null> {
@@ -249,6 +260,8 @@ export default function IdeaLab() {
   const [dailyTold, setDailyTold] = useState(false)
   // An idea another player sent by link, waiting to be kept or left
   const [gift, setGift] = useState<GiftedIdea | 'missing' | null>(null)
+  // Said once at the top of the cabinet when the lab catches up and some held ideas turn out to be firsts
+  const [cabinetNote, setCabinetNote] = useState('')
   const [progress, setProgress] = useState<LabProgress>(DEFAULT_PROGRESS)
   const [selectedConcepts, setSelectedConcepts] = useState<Concept[]>([])
   const [isCombining, setIsCombining] = useState(false)
@@ -298,6 +311,35 @@ export default function IdeaLab() {
   // Tab lands on one concept only; the arrow keys move between them.
   const activeId = concepts.some(c => c.id === activeConceptId) ? activeConceptId : concepts[0].id
 
+  /**
+   * A page left open through an update mixes on its old code, which never told the lab what the player
+   * reached. Back on current code, the lab is asked once about every idea held with no place among its
+   * finders, a screenful at a time, and the places it gives are kept with the ideas.
+   */
+  const caughtUp = useRef(false)
+  const catchUp = async (held: Concept[], remembered: Record<string, string>) => {
+    if (caughtUp.current) return
+    caughtUp.current = true
+    const waiting = unclaimed(held, remembered, [...BASE_CONCEPTS, ...held, ...earnedStarters(held)], parseFirstMixes(localStorage.getItem(ASKED_KEY)))
+    let firsts = false
+    for (let start = 0; start < waiting.length; start += CLAIMS_PER_ASK) {
+      const asking = waiting.slice(start, start + CLAIMS_PER_ASK)
+      const places = await askForPlaces(asking.map(idea => idea.claim)).catch(() => null)
+      // The lab cannot say just now: the rest are asked about the next time the game is opened
+      if (places === null) break
+      save(ASKED_KEY, [...parseFirstMixes(localStorage.getItem(ASKED_KEY)), ...asking.map(idea => idea.id)])
+      if (places.size === 0) continue
+      const withPlaces = (list: Concept[]) => list.map(c => (!c.found && places.has(c.name) ? { ...c, found: places.get(c.name) } : c))
+      // Read back from the browser, so a reset or a discovery made while waiting is never undone
+      save(STORAGE_KEY, withPlaces(parseDiscoveries(localStorage.getItem(STORAGE_KEY))))
+      setDiscoveries(withPlaces)
+      firsts ||= [...places.values()].some(place => findTier(place) === 'first')
+    }
+    if (!firsts) return
+    setCabinetNote(CAUGHT_UP_NOTE)
+    setAnnouncement(CAUGHT_UP_NOTE)
+  }
+
   useEffect(() => {
     const savedDiscoveries = parseDiscoveries(localStorage.getItem(STORAGE_KEY))
     const savedCombinations = parseCombinations(localStorage.getItem(COMBINATIONS_KEY))
@@ -321,6 +363,7 @@ export default function IdeaLab() {
       if (savedDiscoveries.length > 0 || Object.keys(savedCombinations).length > 0) {
         setShowIntro(false)
       }
+      void catchUp(savedDiscoveries, savedCombinations)
     })
   }, [])
 
@@ -674,6 +717,8 @@ export default function IdeaLab() {
     localStorage.removeItem(FIRST_MIXES_KEY)
     localStorage.removeItem(SEEN_TOOLS_KEY)
     localStorage.removeItem(DAILY_KEY)
+    localStorage.removeItem(ASKED_KEY)
+    setCabinetNote('')
     setDiscoveries([])
     setCombinations({})
     setFirstMixes([])
@@ -1019,6 +1064,7 @@ export default function IdeaLab() {
               combinations={combinations}
               concepts={concepts}
               wide={wide}
+              note={cabinetNote}
             />
 
             {/* The map of what everyone has made arrives with the families it is drawn by */}

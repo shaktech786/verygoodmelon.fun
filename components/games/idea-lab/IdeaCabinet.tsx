@@ -7,6 +7,7 @@ import { TOOLS, toolConcept, toolOf } from '@/lib/games/idea-lab/tools'
 import { SORTING_FROM_IDEAS, familySets, stillToFind, unsorted } from '@/lib/games/idea-lab/sets'
 import { WEIGHTS, describeTraits, traitsOf, type Weight } from '@/lib/games/idea-lab/traits'
 import { Icon } from '@/components/seedpress/icons/Icon'
+import { Note } from '@/components/seedpress/Note'
 import { GiftLink } from './GiftLink'
 import { cn } from '@/lib/utils/cn'
 import styles from '../IdeaLab.module.css'
@@ -18,6 +19,8 @@ interface IdeaCabinetProps {
   concepts: Concept[]
   /** In the wide layout the cabinet is always open; on a phone it waits behind a quiet toggle. */
   wide: boolean
+  /** Something the lab has just learned about this shelf, said once at its top. */
+  note?: string
 }
 
 const LIST_ID = 'idea-cabinet-list'
@@ -36,7 +39,7 @@ function WeightMark({ weight }: { weight: Weight }) {
 }
 
 /** A shelf of every idea the player has made, each one opened in place to be read again. */
-export function IdeaCabinet({ discoveries, combinations, concepts, wide }: IdeaCabinetProps) {
+export function IdeaCabinet({ discoveries, combinations, concepts, wide, note }: IdeaCabinetProps) {
   const [open, setOpen] = useState(false)
   const [readingId, setReadingId] = useState<string | null>(null)
   const [activeId, setActiveId] = useState<string | null>(null)
@@ -159,6 +162,7 @@ export function IdeaCabinet({ discoveries, combinations, concepts, wide }: IdeaC
 
       {shown && (
         <div id={LIST_ID}>
+          {note && <Note className={styles.cabinetNote}>{note}</Note>}
           <p className={styles.soft}>
             {shelved.length === 0
               ? 'Empty for now. Every idea you make is shelved here, to read again whenever you like.'

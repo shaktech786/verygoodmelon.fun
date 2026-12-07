@@ -201,3 +201,24 @@ export async function findSharedIdea(name: string): Promise<(NamedIdea & { descr
   if (typeof idea_name !== 'string' || typeof idea_emoji !== 'string' || typeof mix_description !== 'string') return null
   return { name: idea_name, emoji: idea_emoji, description: mix_description }
 }
+
+/**
+ * Counts a player among the finders of each idea they already hold, in one call, and answers with their
+ * place for each idea the lab could count. An idea that pair does not really make, or a hand-written
+ * one, is left out. Null when the lab cannot say at all, so the browser knows to ask again another day.
+ */
+export async function countIdeaFinds(claims: readonly { key: string; name: string }[]): Promise<Map<string, number> | null> {
+  if (claims.length === 0) return new Map()
+  const data = await call('alchemist_found_ideas', {
+    p_pair_keys: claims.map(claim => claim.key),
+    p_idea_keys: claims.map(claim => ideaKey(claim.name)),
+    p_season: FIND_SEASON,
+  })
+  if (!Array.isArray(data)) return null
+  const places = new Map<string, number>()
+  for (const row of data as unknown[]) {
+    const { idea_key, place } = (typeof row === 'object' && row !== null ? row : {}) as Record<string, unknown>
+    if (typeof idea_key === 'string' && typeof place === 'number' && Number.isInteger(place) && place > 0) places.set(idea_key, place)
+  }
+  return places
+}

@@ -1350,6 +1350,110 @@ test.describe('what players share', () => {
   })
 })
 
+test.describe('ideas made on a page that was left open through an update', () => {
+  const held = {
+    ideaLab_discoveries: [
+      { id: 'dread', name: 'Dread', emoji: '🌑', description: 'Fear with a date on it.' },
+      { id: 'hollow-calm', name: 'Hollow Calm', emoji: '🫥', description: 'Quiet with nothing in it.' },
+      { id: 'quiet-intensity', name: 'Quiet Intensity', emoji: '🔥', description: 'Dread, kept warm.' },
+      { id: 'tide', name: 'Tide', emoji: '🌊', description: 'What comes back.', found: 3 },
+      ...asDiscoveries(['Jealousy']),
+    ],
+    ideaLab_combinations: {
+      'death+fear': 'dread', 'dread+time': 'hollow-calm', 'dread+tool:age': 'quiet-intensity', 'nature+time': 'tide', 'fear+love': 'jealousy',
+    },
+  }
+  const NOTE = 'The lab has caught up with your shelf. Ideas you reached before anyone else are now marked as first finds.'
+
+  async function mockClaims(page: Page, reply: unknown) {
+    const asked: unknown[] = []
+    await page.route('**/api/idea-lab/claims', async (route: Route) => {
+      asked.push(route.request().postDataJSON())
+      return route.fulfill({ json: reply })
+    })
+    return asked
+  }
+
+  test('the lab is asked once about what the player holds, and first finds are marked and said', async ({ page }) => {
+    await mockCombine(page)
+    const asked = await mockClaims(page, { places: { Dread: 1, 'Hollow Calm': 5 } })
+    await seed(page, held)
+    await page.goto('/games/idea-lab')
+    const cabinet = page.getByRole('region', { name: 'Your cabinet' })
+
+    await expect(cabinet).toContainText(NOTE)
+    await expect(announcement(page)).toHaveText(NOTE)
+    // Only what was made up at this bench and never placed is claimed: not the hand-written idea, not the one with a place
+    expect(asked).toEqual([{
+      claims: [
+        { concept1: 'Death', concept2: 'Fear', name: 'Dread' },
+        { concept1: 'Dread', concept2: 'Time', name: 'Hollow Calm' },
+        { tool: 'age', concept: 'Dread', name: 'Quiet Intensity' },
+      ],
+    }])
+
+    const dread = cabinet.getByRole('button', { name: 'Reread Dread' })
+    await dread.click()
+    await expect(page.locator(`#${await dread.getAttribute('aria-controls')}`)).toContainText('Nobody had reached this idea before you.')
+    const hollow = cabinet.getByRole('button', { name: 'Reread Hollow Calm' })
+    await hollow.click()
+    await expect(page.locator(`#${await hollow.getAttribute('aria-controls')}`)).toContainText('Only 4 other players had reached this before you.')
+    await settled(page)
+    expect(await axeViolations(page)).toEqual([])
+
+    const saved = await page.evaluate(() => ({
+      places: Object.fromEntries(JSON.parse(localStorage.getItem('ideaLab_discoveries') ?? '[]').map((c: { name: string; found?: number }) => [c.name, c.found ?? null])),
+      asked: JSON.parse(localStorage.getItem('ideaLab_asked') ?? '[]'),
+    }))
+    expect(saved.places).toEqual({ Dread: 1, 'Hollow Calm': 5, 'Quiet Intensity': null, Tide: 3, Jealousy: null })
+    expect(saved.asked).toEqual(['dread', 'hollow-calm', 'quiet-intensity'])
+
+    // Said once: the marks stay, the note does not come back, and the lab is not asked again
+    await page.reload()
+    await expect(cabinet.getByRole('button', { name: 'Reread Dread' })).toBeVisible()
+    await expect(cabinet).not.toContainText(NOTE)
+    expect(asked).toHaveLength(1)
+  })
+
+  test('when the lab cannot say, nothing is marked and it is asked again the next time', async ({ page }) => {
+    await mockCombine(page)
+    const asked = await mockClaims(page, { places: null })
+    await seed(page, held)
+    await page.goto('/games/idea-lab')
+    const cabinet = page.getByRole('region', { name: 'Your cabinet' })
+    await expect(cabinet.getByRole('button', { name: 'Reread Dread' })).toBeVisible()
+    await expect.poll(() => asked.length).toBe(1)
+    await expect(cabinet).not.toContainText(NOTE)
+    expect(await page.evaluate(() => localStorage.getItem('ideaLab_asked'))).toBeNull()
+
+    await page.reload()
+    await expect.poll(() => asked.length).toBe(2)
+  })
+
+  test('a shelf with early finds but no firsts is marked quietly, with no note', async ({ page }) => {
+    await mockCombine(page)
+    await mockClaims(page, { places: { Dread: 4 } })
+    await seed(page, held)
+    await page.goto('/games/idea-lab')
+    const cabinet = page.getByRole('region', { name: 'Your cabinet' })
+    const dread = cabinet.getByRole('button', { name: 'Reread Dread' })
+    await dread.click()
+    await expect(page.locator(`#${await dread.getAttribute('aria-controls')}`)).toContainText('Only 3 other players had reached this before you.')
+    await expect(cabinet).not.toContainText(NOTE)
+  })
+
+  test('a new player, and a player who starts again, have nothing to catch up on', async ({ page }) => {
+    await mockCombine(page)
+    const asked = await mockClaims(page, { places: {} })
+    await page.goto('/games/idea-lab')
+    await page.getByRole('button', { name: 'Begin Exploring' }).click()
+    await combine(page, 'Love', 'Fear')
+    await page.reload()
+    await expect(owned(page)).toHaveCount(BASE_CONCEPTS + 1)
+    expect(asked).toEqual([])
+  })
+})
+
 test.describe('the third Work', () => {
   const HEAVY = ['Grief', 'Perfectionism', 'Anxiety', 'Passion', 'Devotion', 'Jealousy', 'Insecurity']
   const MORE = ['Trust', 'Wisdom', 'Legacy', 'Patience', 'Empathy']
