@@ -1,10 +1,12 @@
 import { STORAGE_KEY as HARD_TALK_KEY } from '@/lib/games/hard-talk/session'
+import { STORAGE_KEY as OPTIMIST_KEY } from '@/lib/games/hope-daily/puzzle'
 import { DRAFT_KEY } from '@/lib/games/worry-capsule/draft'
 import { STORAGE_KEY as KEEPER_KEY } from '@/lib/games/worry-capsule/persistence'
 import { INSIGHT_KEY, RUN_KEY } from '@/lib/games/thought-pockets/store/keys'
 
 /** The browser keys that make a game open on something other than its first screen, by game. */
 const KEPT_KEYS = {
+  optimist: [OPTIMIST_KEY],
   'hard-talk': [HARD_TALK_KEY],
   keeper: [KEEPER_KEY, DRAFT_KEY],
   'thought-pockets': [RUN_KEY, INSIGHT_KEY],

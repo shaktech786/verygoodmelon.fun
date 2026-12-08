@@ -132,7 +132,9 @@ describe('HopeDaily, opened on the story the server drew', () => {
     expect(screen.getByText('Name the missing word, or just read on. Every step unfolds a little more.')).toBeInTheDocument()
     expect(screen.queryByText(/Unfolding today/)).not.toBeInTheDocument()
     expect(guessBox()).not.toBeVisible()
-    expect(screen.getByRole('button', { name: 'Read on', hidden: true })).not.toBeVisible()
+    // A hidden button has no accessible name to find it by, which is the point: it is found by its words instead
+    expect(screen.queryByRole('button', { name: 'Read on' })).not.toBeInTheDocument()
+    expect(screen.getByText('Read on')).not.toBeVisible()
   })
 
   it('keeps the very same story on the page when the request brings the same puzzle, and the controls arrive', async () => {

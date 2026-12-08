@@ -8,6 +8,7 @@ import { useReducedMotion } from '@/lib/hooks/useReducedMotion'
 import { playTones, wakeTones } from '@/components/games/gentleCues'
 import { LIVE_COMMENTARY_GUESSES, fallbackCommentary } from '@/lib/games/hope-daily/commentary'
 import {
+  STORAGE_KEY,
   buildLadder,
   describeGuess,
   describeLetter,
@@ -45,7 +46,6 @@ interface Puzzle {
   story: StoryPart[]
 }
 
-const STORAGE_KEY = 'hope-daily-state'
 const SHARE_LINK = 'verygoodmelon.fun/games/the-silver-lining'
 const GUESS_ERROR = 'That guess did not go through. Give it another try in a moment.'
 const LETTER_ERROR = 'No letter just now. Try again in a moment.'
@@ -94,9 +94,11 @@ interface HopeDailyProps {
   opening?: Puzzle
 }
 
-export default function HopeDaily(props: HopeDailyProps) {
-  void props
-  const [puzzle, setPuzzle] = useState<Puzzle | null>(null)
+export default function HopeDaily({ opening }: HopeDailyProps) {
+  // The request decides the game: its puzzle replaces the opening one, and until it answers the controls are held back.
+  const [loaded, setLoaded] = useState<Puzzle | null>(null)
+  const puzzle = loaded ?? opening ?? null
+  const booting = !loaded
   const [loadFailed, setLoadFailed] = useState(false)
   const [loadAttempt, setLoadAttempt] = useState(0)
   const [progress, setProgress] = useState<Progress>(FRESH)
@@ -135,7 +137,7 @@ export default function HopeDaily(props: HopeDailyProps) {
         } catch {
           localStorage.removeItem(STORAGE_KEY)
         }
-        setPuzzle(data)
+        setLoaded(data)
       })
       .catch(() => {
         if (!cancelled) setLoadFailed(true)
@@ -147,7 +149,7 @@ export default function HopeDaily(props: HopeDailyProps) {
   }, [loadAttempt])
 
   useEffect(() => {
-    if (!puzzle) return
+    if (!loaded) return
     const untouched = progress.guesses.length === 0 && progress.unfolded === 1 && progress.known.length === 0 && progress.status === 'playing'
     if (untouched) return
     try {
@@ -155,11 +157,11 @@ export default function HopeDaily(props: HopeDailyProps) {
     } catch {
       // Private browsing can refuse storage; the game still plays, it just will not be remembered.
     }
-  }, [puzzle, progress])
+  }, [loaded, progress])
 
   // A finished day whose good news never arrived (offline at the end) asks again, on this visit or the next.
   useEffect(() => {
-    if (!puzzle || progress.status === 'playing' || progress.reveal) return
+    if (!loaded || progress.status === 'playing' || progress.reveal) return
     let cancelled = false
     fetch('/api/hope-daily', { method: 'PUT' })
       .then(response => (response.ok ? response.json() : null))
@@ -170,7 +172,7 @@ export default function HopeDaily(props: HopeDailyProps) {
     return () => {
       cancelled = true
     }
-  }, [puzzle, progress.status, progress.reveal])
+  }, [loaded, progress.status, progress.reveal])
 
   // Focus follows the player into the ending, because the controls they were using are gone.
   useEffect(() => {
@@ -179,7 +181,7 @@ export default function HopeDaily(props: HopeDailyProps) {
     }
   }, [progress.status])
 
-  if (!puzzle && loadFailed) {
+  if (booting && loadFailed) {
     return (
       <div className={styles.waiting} role="status" aria-live="polite">
         <p>Today&apos;s good news is taking a moment to arrive.</p>
@@ -378,7 +380,7 @@ export default function HopeDaily(props: HopeDailyProps) {
   const remainingParts = puzzle.story.length - shownParts.size
 
   return (
-    <div className={styles.wrap}>
+    <div className={styles.wrap} data-booting={booting ? 'optimist' : undefined}>
       {isPlaying && <p className={styles.intro}>Name the missing word, or just read on. Every step unfolds a little more.</p>}
 
       {isPlaying && (
@@ -437,7 +439,7 @@ export default function HopeDaily(props: HopeDailyProps) {
               <b>Clue:</b> {puzzle.clue}
             </p>
           )}
-          <div className={styles.actions}>
+          <div className={cn(styles.actions, booting && styles.held)}>
             {!(ladderDone && allKnown) && (
               <Stamp onClick={readOn} disabled={busy}>
                 {ladderDone ? 'Show a letter' : 'Read on'}
@@ -463,7 +465,7 @@ export default function HopeDaily(props: HopeDailyProps) {
 
       {isPlaying && (
         <>
-          <form onSubmit={submitGuess} noValidate>
+          <form onSubmit={submitGuess} noValidate className={cn(booting && styles.held)}>
             <div className={styles.guessRow}>
               <WritingSlip
                 ref={inputRef}

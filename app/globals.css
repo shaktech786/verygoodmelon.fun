@@ -171,6 +171,7 @@ html[data-contrast="extra-high"] a:not(:has(h2, h3)) {
 }
 
 /* A game drawn for a first visit holds its place, unseen, for a visitor with something kept until the page has hydrated (lib/games/kept-boot.ts). */
+html[data-kept~="optimist"] [data-booting="optimist"],
 html[data-kept~="hard-talk"] [data-booting="hard-talk"],
 html[data-kept~="keeper"] [data-booting="keeper"],
 html[data-kept~="thought-pockets"] [data-booting="thought-pockets"] {

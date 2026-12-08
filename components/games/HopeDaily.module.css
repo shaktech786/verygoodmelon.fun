@@ -113,6 +113,11 @@
   margin-top: var(--s-4);
 }
 
+/* Until the puzzle request answers, the controls keep their place but cannot be seen or used, so nothing moves when they arrive */
+.held {
+  visibility: hidden;
+}
+
 .guessRow {
   display: flex;
   align-items: flex-end;

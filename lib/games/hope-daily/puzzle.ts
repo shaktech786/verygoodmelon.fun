@@ -42,6 +42,9 @@ export interface Progress {
   reveal: Reveal | null
 }
 
+/** Where the day's progress is kept in the browser. */
+export const STORAGE_KEY = 'hope-daily-state'
+
 const MIN_STEM = 5
 
 /** True for the word itself or a longer form of it ("vaccination" for VACCINE, "Otters" for OTTER). */
