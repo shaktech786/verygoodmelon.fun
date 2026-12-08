@@ -89,7 +89,13 @@ function addKnown(known: KnownLetter[], letters: KnownLetter[]): KnownLetter[] {
   return [...new Map([...known, ...letters]).entries()].sort(([a], [b]) => a - b)
 }
 
-export default function HopeDaily() {
+interface HopeDailyProps {
+  /** Today's puzzle as the server drew it, so the story is on the page before the request for it answers. */
+  opening?: Puzzle
+}
+
+export default function HopeDaily(props: HopeDailyProps) {
+  void props
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [loadAttempt, setLoadAttempt] = useState(0)

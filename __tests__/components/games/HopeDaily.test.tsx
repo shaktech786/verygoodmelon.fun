@@ -108,3 +108,72 @@ describe('HopeDaily', () => {
     expect(screen.getByText(/Bell Labs/)).toBeInTheDocument()
   })
 })
+
+/** The page draws the day's story on the server and hands it over, so it can be read before the puzzle request answers. */
+describe('HopeDaily, opened on the story the server drew', () => {
+  const OTHER = {
+    category: 'Nature',
+    wordLength: 6,
+    clue: 'A playful swimmer',
+    story: [[{ text: 'Sea otters returned to ' }, { text: '', word: true }], [{ text: ' the bay after a century away.' }]],
+  }
+  const guessBox = () => screen.getByLabelText('Your guess')
+
+  beforeEach(() => {
+    mockFetch.mockReset()
+    mockLocalStorage.clear()
+  })
+
+  it('shows the story at once, while the puzzle request is still out, and holds the controls back unseen', () => {
+    mockFetch.mockReturnValueOnce(new Promise(() => {}))
+
+    render(<HopeDaily opening={PUZZLE} />)
+    expect(screen.getByTestId('story')).toHaveTextContent('The first practical silicon')
+    expect(screen.getByText('Name the missing word, or just read on. Every step unfolds a little more.')).toBeInTheDocument()
+    expect(screen.queryByText(/Unfolding today/)).not.toBeInTheDocument()
+    expect(guessBox()).not.toBeVisible()
+    expect(screen.getByRole('button', { name: 'Read on', hidden: true })).not.toBeVisible()
+  })
+
+  it('keeps the very same story on the page when the request brings the same puzzle, and the controls arrive', async () => {
+    mockFetch.mockResolvedValueOnce(respond(PUZZLE))
+
+    render(<HopeDaily opening={PUZZLE} />)
+    const drawn = screen.getByTestId('story')
+    await waitFor(() => expect(guessBox()).toBeVisible())
+    expect(screen.getByTestId('story')).toBe(drawn)
+    expect(screen.getByRole('button', { name: 'Read on' })).toBeVisible()
+  })
+
+  it('plays the puzzle the request brings, not the one it was drawn with', async () => {
+    mockFetch.mockResolvedValueOnce(respond(OTHER))
+
+    render(<HopeDaily opening={PUZZLE} />)
+    await waitFor(() => expect(guessBox()).toBeVisible())
+    expect(screen.getByTestId('story')).toHaveTextContent('Sea otters returned to')
+    expect(screen.queryByText('The first practical silicon')).not.toBeInTheDocument()
+    expect(screen.getByText('6 letters. No limit on guesses.')).toBeInTheDocument()
+  })
+
+  it('brings a saved place back only once the request has answered', async () => {
+    mockLocalStorage.setItem('hope-daily-state', JSON.stringify({
+      version: 2, date: today(), guesses: ['SHINE'], known: [[0, 'S']], unfolded: 2, status: 'playing', reveal: null,
+    }))
+    mockFetch.mockResolvedValueOnce(respond(PUZZLE))
+
+    render(<HopeDaily opening={PUZZLE} />)
+    expect(screen.queryByText(/Bell Labs/)).not.toBeInTheDocument()
+    expect(await screen.findByText('SHINE')).toBeInTheDocument()
+    expect(screen.getByText(/Bell Labs/)).toBeInTheDocument()
+  })
+
+  it('still offers the calm retry when the request fails, and the retry brings the game', async () => {
+    mockFetch.mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) })
+    mockFetch.mockResolvedValueOnce(respond(PUZZLE))
+
+    render(<HopeDaily opening={PUZZLE} />)
+    expect(await screen.findByText("Today's good news is taking a moment to arrive.")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(guessBox()).toBeVisible())
+  })
+})

@@ -504,6 +504,25 @@ test("plays today's real word against the real routes, and a returning player se
   await expect(input(page)).toHaveCount(0)
 })
 
+test.describe('before any script has run', () => {
+  test.use({ javaScriptEnabled: false })
+
+  test("today's story is already on the page, with the word and its good news left out", async ({ page }) => {
+    const today = getWordOfDay()
+    const opening = puzzleFor(today).story[0].find(piece => !piece.word && piece.text.trim())!.text.trim()
+
+    await page.goto('/games/the-silver-lining')
+    await expect(story(page)).toContainText(opening)
+    await expect(page.getByRole('heading', { name: `Today's good news · ${today.category}` })).toBeVisible()
+    await expect(input(page)).toBeHidden()
+
+    const html = await page.content()
+    expect(html).not.toContain(today.fact)
+    expect(html).not.toContain(revealFor(today).reflection)
+    expect(html).not.toContain(today.source)
+  })
+})
+
 async function axeViolations(page: Page) {
   await page.waitForTimeout(600)
   await page.addScriptTag({ content: AXE_SOURCE })
