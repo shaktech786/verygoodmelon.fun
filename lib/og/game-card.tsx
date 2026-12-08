@@ -100,6 +100,11 @@ async function gameCardImage({ title, description, gameId }: GameCardProps) {
   )
 }
 
+/** The share image for the site itself and for every page that is not a game: the homepage's sign and motto. */
+export function siteImage() {
+  return gameCardImage({ title: 'Small, quiet games for a busy mind', description: 'Think deeply, feel lighter.' })
+}
+
 /** The share image for the game with this id, from its title and description in the game config. */
 export function gameImage(gameId: string) {
   const game = ALL_GAMES.find((g) => g.id === gameId)

@@ -2,11 +2,13 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Icon } from '@/components/seedpress/icons/Icon'
 import { Go } from '@/components/seedpress/Go'
+import { pageMetadata } from '@/lib/seo/metadata'
 
-export const metadata: Metadata = {
-  title: 'About these conversations - The Sage | VeryGoodMelon.Fun',
+export const metadata: Metadata = pageMetadata({
+  title: 'About these conversations - The Sage',
   description: 'What The Sage is and is not: imagined conversations, not real quotes from the person.',
-}
+  path: '/games/ancient-voices/disclaimer',
+})
 
 export default function DisclaimerPage() {
   return (

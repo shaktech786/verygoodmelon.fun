@@ -15,15 +15,17 @@ import { ACCESSIBILITY_BOOT_SCRIPT } from "@/lib/accessibility/boot-script";
 import { KEPT_BOOT_SCRIPT } from "@/lib/games/kept-boot";
 import { PALETTES } from "@/lib/design/tokens";
 import { atkinson, bricolage } from "@/lib/design/fonts";
+import { HOME_DESCRIPTION, HOME_TITLE, SITE_NAME, SITE_URL } from "@/lib/seo/site";
 
+// No openGraph, canonical or Twitter text here: children would inherit the homepage's. Each page sets its own (lib/seo/metadata.ts).
 export const metadata: Metadata = {
-  metadataBase: new URL("https://verygoodmelon.fun"),
-  title: "VeryGoodMelon.Fun - Thoughtful Games to Reduce Anxiety",
-  description: "Creative, accessible games designed to help you relax. No ads, no sign-up, no stress - just thoughtful experiences.",
+  metadataBase: new URL(SITE_URL),
+  title: { default: HOME_TITLE, template: `%s | ${SITE_NAME}` },
+  description: HOME_DESCRIPTION,
   keywords: ["games", "relaxation", "anxiety relief", "accessible games", "creative games", "watermelon"],
-  authors: [{ name: "VeryGoodMelon.Fun" }],
-  creator: "VeryGoodMelon.Fun",
-  publisher: "VeryGoodMelon.Fun",
+  authors: [{ name: SITE_NAME }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
   robots: {
     index: true,
     follow: true,
@@ -32,21 +34,7 @@ export const metadata: Metadata = {
       follow: true,
     },
   },
-  openGraph: {
-    type: "website",
-    locale: "en_US",
-    url: "https://verygoodmelon.fun",
-    title: "VeryGoodMelon.Fun - Thoughtful Games to Reduce Anxiety",
-    description: "Creative, accessible games designed to help you relax. No ads, no sign-up, no stress.",
-    siteName: "VeryGoodMelon.Fun",
-    images: [{ url: '/logo.png', width: 512, height: 512, alt: 'VeryGoodMelon.Fun' }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "VeryGoodMelon.Fun - Thoughtful Games to Reduce Anxiety",
-    description: "Creative, accessible games designed to help you relax.",
-    images: ['/logo.png'],
-  },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport = {

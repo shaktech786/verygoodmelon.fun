@@ -2,16 +2,17 @@ import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { InkLink } from '@/components/seedpress/Link'
 import { Prose, ProseList, ProseSection, ProseSign, Term } from '@/components/seedpress/Prose'
+import { pageMetadata } from '@/lib/seo/metadata'
 import { SiteNumbers } from './SiteNumbers'
 
 // The public numbers are live counts: render per request instead of freezing them at build time
 export const dynamic = 'force-dynamic'
 
-export const metadata: Metadata = {
-  title: 'Privacy Policy | VeryGoodMelon.Fun',
-  description:
-    'How VeryGoodMelon.Fun handles your data: anonymous counts, no ads, no tracking, nothing sold.',
-}
+export const metadata: Metadata = pageMetadata({
+  title: 'Privacy Policy',
+  description: 'How VeryGoodMelon.Fun handles your data: anonymous counts, no ads, no tracking, nothing sold.',
+  path: '/privacy',
+})
 
 const CONTACT_EMAIL = 'hello@verygoodmelon.fun'
 

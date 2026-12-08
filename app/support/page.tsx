@@ -2,11 +2,13 @@ import type { Metadata } from 'next'
 import { CareBlock } from '@/components/seedpress/CareBlock'
 import { Prose } from '@/components/seedpress/Prose'
 import { Stamp } from '@/components/seedpress/Stamp'
+import { pageMetadata } from '@/lib/seo/metadata'
 
-export const metadata: Metadata = {
-  title: 'Need to talk? | VeryGoodMelon.Fun',
+export const metadata: Metadata = pageMetadata({
+  title: 'Need to talk?',
   description: 'Free, confidential support lines, open at any hour.',
-}
+  path: '/support',
+})
 
 export default function SupportPage() {
   return (

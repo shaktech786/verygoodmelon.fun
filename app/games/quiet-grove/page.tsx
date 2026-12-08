@@ -1,12 +1,12 @@
 import type { Metadata } from 'next'
 import CalmGarden from '@/components/games/CalmGarden'
 import { GameStage } from '@/components/seedpress/GameStage'
+import { gameMetadata } from '@/lib/seo/metadata'
 
-export const metadata: Metadata = {
-  title: 'The Gardener | VeryGoodMelon.Fun',
-  description:
-    'Plant a small meadow garden that answers what you plant and grows while you are away, then sit with it as the light changes.',
-}
+export const metadata: Metadata = gameMetadata(
+  'calm-garden',
+  'Plant a small meadow garden that answers what you plant and grows while you are away, then sit with it as the light changes.',
+)
 
 export default function QuietGrovePage() {
   return (

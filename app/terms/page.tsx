@@ -1,11 +1,13 @@
 import type { Metadata } from 'next'
 import { InkLink } from '@/components/seedpress/Link'
 import { Prose, ProseList, ProseSection, ProseSign, Term } from '@/components/seedpress/Prose'
+import { pageMetadata } from '@/lib/seo/metadata'
 
-export const metadata: Metadata = {
-  title: 'Terms of Use | VeryGoodMelon.Fun',
+export const metadata: Metadata = pageMetadata({
+  title: 'Terms of Use',
   description: 'The simple, human-readable terms for using VeryGoodMelon.Fun.',
-}
+  path: '/terms',
+})
 
 const CONTACT_EMAIL = 'hello@verygoodmelon.fun'
 

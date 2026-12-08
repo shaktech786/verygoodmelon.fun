@@ -4,11 +4,16 @@ import { MoodStamps } from '@/components/seedpress/MoodStamps'
 import { Rack } from '@/components/seedpress/Rack'
 import { Stamp } from '@/components/seedpress/Stamp'
 import { getMood, parseMood } from '@/lib/games/moods'
+import { JsonLd } from '@/components/JsonLd'
+import { pageMetadata } from '@/lib/seo/metadata'
+import { breadcrumbJsonLd, gameListJsonLd } from '@/lib/seo/structured-data'
 
-export const metadata: Metadata = {
-  title: 'Games | VeryGoodMelon.Fun',
+// The canonical is /games for every mood, so the filtered views are not indexed as separate pages
+export const metadata: Metadata = pageMetadata({
+  title: 'Games',
   description: 'Small, quiet games for a busy mind, to play at your own pace.',
-}
+  path: '/games',
+})
 
 export default async function GamesPage({
   searchParams,
@@ -20,6 +25,8 @@ export default async function GamesPage({
 
   return (
     <div className="sp-shop sp-home">
+      <JsonLd data={breadcrumbJsonLd([{ name: 'Home', path: '/' }, { name: 'Games', path: '/games' }])} />
+      {!mood && <JsonLd data={gameListJsonLd()} />}
       <div className="sp-games-head">
         <div className="sp-sign">
           <h1 className="sp-h1">Games</h1>

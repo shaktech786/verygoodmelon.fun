@@ -4,17 +4,14 @@ import { ThoughtsList } from './ThoughtsList'
 import { SubmitThought } from './SubmitThought'
 import { Prose } from '@/components/seedpress/Prose'
 import { Stamp } from '@/components/seedpress/Stamp'
+import { pageMetadata } from '@/lib/seo/metadata'
 
-export const metadata: Metadata = {
-  title: 'Thoughts - VeryGoodMelon.Fun',
+export const metadata: Metadata = pageMetadata({
+  title: 'Thoughts',
   description:
     'Short reflections on patience, wonder, impermanence, creativity, rest, connection, and perspective. Thoughtful prose to slow you down.',
-  openGraph: {
-    title: 'Thoughts - VeryGoodMelon.Fun',
-    description: 'Short reflections on thinking, feeling, and being.',
-    url: 'https://verygoodmelon.fun/thoughts',
-  },
-}
+  path: '/thoughts',
+})
 
 // Sort thoughts newest-first
 const sortedThoughts = [...THOUGHTS].sort(

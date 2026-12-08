@@ -7,7 +7,7 @@ import { Stamp } from '@/components/seedpress/Stamp'
 import { SHOWCASE_GAMES } from '@/lib/games/config'
 
 export const metadata: Metadata = {
-  title: 'Page not found | VeryGoodMelon.Fun',
+  title: 'Page not found',
 }
 
 const CALM_GAMES = SHOWCASE_GAMES.filter((game) => game.category === 'Calm').slice(0, 3)

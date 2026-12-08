@@ -2,11 +2,13 @@ import type { Metadata } from 'next'
 import { GiveBlock } from '@/components/seedpress/GiveBlock'
 import { InkLink } from '@/components/seedpress/Link'
 import { Prose, ProseSection, ProseSign, Term } from '@/components/seedpress/Prose'
+import { pageMetadata } from '@/lib/seo/metadata'
 
-export const metadata: Metadata = {
-  title: 'About | VeryGoodMelon.Fun',
+export const metadata: Metadata = pageMetadata({
+  title: 'About',
   description: 'Why VeryGoodMelon.Fun exists and who makes it.',
-}
+  path: '/about',
+})
 
 export default function AboutPage() {
   return (

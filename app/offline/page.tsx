@@ -2,7 +2,8 @@ import type { Metadata } from 'next'
 import { Logo } from '@/components/seedpress/Logo'
 
 export const metadata: Metadata = {
-  title: 'Offline | VeryGoodMelon.Fun',
+  title: 'Offline',
+  robots: { index: false, follow: false },
 }
 
 /*

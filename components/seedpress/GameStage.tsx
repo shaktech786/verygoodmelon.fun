@@ -4,7 +4,9 @@ import { CrossGameSuggestions } from '@/components/games/CrossGameSuggestions'
 import { OwnSupportProvider } from '@/components/games/OwnSupport'
 import { GameVisitTracker } from '@/components/games/GameVisitTracker'
 import { AmbientSoundscape } from '@/components/ui/AmbientSoundscape'
+import { JsonLd } from '@/components/JsonLd'
 import { ALL_GAMES } from '@/lib/games/config'
+import { breadcrumbJsonLd, gameJsonLd } from '@/lib/seo/structured-data'
 import { Icon } from './icons/Icon'
 import { KeyHints } from './KeyHints'
 import { SHELF_STYLE } from './shelves'
@@ -28,10 +30,22 @@ interface GameStageProps {
  * Visit counting, the ambient soundscape and the suggested next game belong to the page, so they live here.
  */
 export function GameStage({ gameId, title, lead, wide = false, keys, sound = false, children }: GameStageProps) {
-  const category = ALL_GAMES.find((game) => game.id === gameId)?.category ?? 'Calm'
-  const shelf = SHELF_STYLE[category]
+  const game = ALL_GAMES.find((candidate) => candidate.id === gameId)
+  const shelf = SHELF_STYLE[game?.category ?? 'Calm']
   return (
     <div className={wide ? 'sp-game sp-game--wide' : 'sp-game'}>
+      {game && (
+        <>
+          <JsonLd data={gameJsonLd(game)} />
+          <JsonLd
+            data={breadcrumbJsonLd([
+              { name: 'Home', path: '/' },
+              { name: 'Games', path: '/games' },
+              { name: game.title, path: `/games/${game.slug}` },
+            ])}
+          />
+        </>
+      )}
       <OwnSupportProvider>
       <GameVisitTracker gameId={gameId} />
       <header className="sp-strip" style={{ ['--shelf-ink' as string]: `var(--${shelf.ink})` } as CSSProperties}>

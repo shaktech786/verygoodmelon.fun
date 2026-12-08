@@ -1,11 +1,12 @@
 import { Metadata } from 'next'
 import HardChoices from '@/components/games/HardChoices'
 import { GameStage } from '@/components/seedpress/GameStage'
+import { gameMetadata } from '@/lib/seo/metadata'
 
-export const metadata: Metadata = {
-  title: 'The Dilemma | VeryGoodMelon.Fun',
-  description: 'Twelve everyday questions with no right answer, and a gentle reading of what your choices protect.',
-}
+export const metadata: Metadata = gameMetadata(
+  'hard-choices',
+  'Twelve everyday questions with no right answer, and a gentle reading of what your choices protect.',
+)
 
 export default function HardChoicesPage() {
   return (

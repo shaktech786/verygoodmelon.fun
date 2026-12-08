@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 
 // The Seedpress proof (docs/design-system/PLAN.md §11, Phase 1): not for search, linked from nowhere.
 export const metadata: Metadata = {
-  title: 'Seedpress proof - VeryGoodMelon.Fun',
+  title: 'Seedpress proof',
   robots: { index: false, follow: false, googleBot: { index: false, follow: false } },
 }
 

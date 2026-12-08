@@ -4,6 +4,9 @@ import { notFound } from 'next/navigation'
 import { THEME_LABELS, THOUGHTS, getThoughtBySlug, getRelatedThought } from '@/lib/thoughts/thoughts-data'
 import { Prose, ProseSection } from '@/components/seedpress/Prose'
 import { Stamp } from '@/components/seedpress/Stamp'
+import { JsonLd } from '@/components/JsonLd'
+import { pageMetadata } from '@/lib/seo/metadata'
+import { breadcrumbJsonLd } from '@/lib/seo/structured-data'
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString('en-US', {
@@ -36,17 +39,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const description = thought.body.split('\n\n')[0].slice(0, 160)
 
-  return {
-    title: `${thought.title} - Thoughts - VeryGoodMelon.Fun`,
+  return pageMetadata({
+    title: `${thought.title} - Thoughts`,
     description,
-    openGraph: {
-      title: thought.title,
-      description,
-      url: `https://verygoodmelon.fun/thoughts/${thought.slug}`,
-      type: 'article',
-      publishedTime: thought.createdAt,
-    },
-  }
+    path: `/thoughts/${thought.slug}`,
+    publishedTime: thought.createdAt,
+  })
 }
 
 // ---------------------------------------------------------------------------
@@ -72,6 +70,13 @@ export default async function ThoughtPage({ params }: PageProps) {
         </>
       }
     >
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: 'Home', path: '/' },
+          { name: 'Thoughts', path: '/thoughts' },
+          { name: thought.title, path: `/thoughts/${thought.slug}` },
+        ])}
+      />
       {paragraphs.map((paragraph, i) => (
         <p key={i}>{paragraph}</p>
       ))}
