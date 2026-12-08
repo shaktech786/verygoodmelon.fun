@@ -481,7 +481,8 @@ export function describeWritingGame(config: WritingGameConfig) {
 
       await expect(page.locator('blockquote')).toHaveText(`“${words}”`)
       await expect(cloud(page)).toHaveAttribute('aria-label', /спасибо/, { timeout: CLOUD_WAIT })
-      await expect(page.locator('main script, main img[src="x"]')).toHaveCount(0)
+      // The page's own structured data is a non-executing script the server writes from game config.
+      await expect(page.locator('main script:not([type="application/ld+json"]), main img[src="x"]')).toHaveCount(0)
       expect(dialogs).toBe(0)
     })
 
