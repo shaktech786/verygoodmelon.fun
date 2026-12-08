@@ -68,13 +68,6 @@ export default async function ThoughtPage({ params }: PageProps) {
         </>
       }
     >
-      <JsonLd
-        data={breadcrumbJsonLd([
-          { name: 'Home', path: '/' },
-          { name: 'Thoughts', path: '/thoughts' },
-          { name: thought.title, path: `/thoughts/${thought.slug}` },
-        ])}
-      />
       {paragraphs.map((paragraph, i) => (
         <p key={i}>{paragraph}</p>
       ))}
@@ -98,6 +91,14 @@ export default async function ThoughtPage({ params }: PageProps) {
         </Stamp>
         <Stamp href="/">Home</Stamp>
       </p>
+      {/* Last, so the spacing rule for whatever follows the heading still lands on the first paragraph */}
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: 'Home', path: '/' },
+          { name: 'Thoughts', path: '/thoughts' },
+          { name: thought.title, path: `/thoughts/${thought.slug}` },
+        ])}
+      />
     </Prose>
   )
 }
