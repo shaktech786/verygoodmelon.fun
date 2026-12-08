@@ -20,6 +20,10 @@ function shareFields(title: string, description: string, path: string) {
   return { title, description, url: path, siteName: SITE_NAME, locale: 'en_US' }
 }
 
+export function excerpt(text: string, max = 160): string {
+  return text.slice(0, max)
+}
+
 /** A page's title, description, canonical address and share card. Paths resolve against metadataBase in the root layout. */
 export function pageMetadata({ title, description, path, publishedTime }: PageMeta): Metadata {
   const share = { ...shareFields(title, description, path), images: [SITE_CARD] }

@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { SHOWCASE_GAMES } from '@/lib/games/config'
-import { gameMetadata, pageMetadata } from '@/lib/seo/metadata'
+import { excerpt, gameMetadata, pageMetadata } from '@/lib/seo/metadata'
 import { NOINDEX_PATHS } from '@/lib/seo/routes'
 import { llmsText } from '@/lib/seo/llms'
 import { SITE_NAME, SITE_URL } from '@/lib/seo/site'
@@ -42,6 +42,26 @@ describe('pageMetadata', () => {
   it('marks a dated page as an article', () => {
     const dated = pageMetadata({ title: 'A thought', description: 'Words.', path: '/thoughts/a', publishedTime: '2025-11-12T00:00:00Z' })
     expect(dated.openGraph).toMatchObject({ type: 'article', publishedTime: '2025-11-12T00:00:00Z' })
+  })
+})
+
+describe('excerpt', () => {
+  const long = 'There is a special kind of anxiety that comes from trying to arrive somewhere faster than time allows. You skip meals, skim paragraphs, reply before you have finished reading.'
+
+  it('leaves a short line as it is', () => {
+    expect(excerpt('A short line.')).toBe('A short line.')
+  })
+
+  it('ends a long one on a whole word and an ellipsis, inside the limit', () => {
+    const cut = excerpt(long)
+    expect(cut.length).toBeLessThanOrEqual(160)
+    expect(cut.endsWith('…')).toBe(true)
+    expect(long.startsWith(cut.slice(0, -1))).toBe(true)
+    expect(long[cut.length - 1]).toMatch(/[\s,.]/)
+  })
+
+  it('does not leave punctuation hanging before the ellipsis', () => {
+    expect(excerpt('One two, three four', 10)).toBe('One two…')
   })
 })
 
