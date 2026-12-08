@@ -5,7 +5,7 @@ import { THEME_LABELS, THOUGHTS, getThoughtBySlug, getRelatedThought } from '@/l
 import { Prose, ProseSection } from '@/components/seedpress/Prose'
 import { Stamp } from '@/components/seedpress/Stamp'
 import { JsonLd } from '@/components/JsonLd'
-import { pageMetadata } from '@/lib/seo/metadata'
+import { excerpt, pageMetadata } from '@/lib/seo/metadata'
 import { breadcrumbJsonLd } from '@/lib/seo/structured-data'
 
 function formatDate(iso: string): string {
@@ -37,11 +37,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const thought = getThoughtBySlug(slug)
   if (!thought) return {}
 
-  const description = thought.body.split('\n\n')[0].slice(0, 160)
-
   return pageMetadata({
     title: `${thought.title} - Thoughts`,
-    description,
+    description: excerpt(thought.body.split('\n\n')[0]),
     path: `/thoughts/${thought.slug}`,
     publishedTime: thought.createdAt,
   })

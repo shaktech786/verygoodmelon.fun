@@ -20,8 +20,11 @@ function shareFields(title: string, description: string, path: string) {
   return { title, description, url: path, siteName: SITE_NAME, locale: 'en_US' }
 }
 
+/** Text cut to fit a description: whole words only, then an ellipsis. */
 export function excerpt(text: string, max = 160): string {
-  return text.slice(0, max)
+  if (text.length <= max) return text
+  const room = text.slice(0, max)
+  return `${room.slice(0, room.lastIndexOf(' ')).replace(/[\s,.;:—-]+$/, '')}…`
 }
 
 /** A page's title, description, canonical address and share card. Paths resolve against metadataBase in the root layout. */
