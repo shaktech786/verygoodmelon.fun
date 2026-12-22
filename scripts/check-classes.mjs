@@ -54,6 +54,8 @@ const NOT_CLASSES = new Set([
   // Words in game text and data files, and an inline style in an email template
   'display:inline-block', 'right-or-close', 'rounded', 'self-acceptance', 'self-compassion', 'self-defense', 'self-governing',
   'self-portrait', 'self-portraits', 'text-size',
+  // Content-Security-Policy directives
+  'font-src', 'object-src',
 ])
 const prefixed = new RegExp(`^-?(?:${PREFIXES.join('|')})-`)
 
