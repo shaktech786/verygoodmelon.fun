@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase/server'
+import { createWriter } from '@/lib/supabase/writer'
 import { z } from 'zod'
 
 // ---------------------------------------------------------------------------
@@ -96,11 +96,8 @@ export async function POST(request: NextRequest) {
 
     const { body, theme, authorName } = result.data
 
-    // Check Supabase configuration
-    if (
-      !process.env.NEXT_PUBLIC_SUPABASE_URL ||
-      !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-    ) {
+    const writer = createWriter()
+    if (!writer) {
       return NextResponse.json(
         {
           error:
@@ -110,9 +107,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const supabase = await createClient()
-
-    const { error: insertError } = await supabase
+    const { error: insertError } = await writer
       .from('user_thoughts')
       .insert({
         body,

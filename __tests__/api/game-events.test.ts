@@ -4,10 +4,8 @@ import { NextRequest } from 'next/server'
 const mockInsert = vi.fn()
 const mockFrom = vi.fn()
 
-vi.mock('@/lib/supabase/server', () => ({
-  createClient: vi.fn().mockResolvedValue({
-    from: (...args: unknown[]) => mockFrom(...args),
-  }),
+vi.mock('@supabase/supabase-js', () => ({
+  createClient: () => ({ from: (...args: unknown[]) => mockFrom(...args) }),
 }))
 
 import { POST } from '@/app/api/game-events/route'
@@ -26,7 +24,7 @@ describe('POST /api/game-events', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://test.supabase.co'
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'test-key'
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-key'
     mockInsert.mockReturnValue({ error: null })
     mockFrom.mockImplementation(() => ({ insert: mockInsert }))
   })

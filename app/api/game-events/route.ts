@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
-import { createClient } from '@/lib/supabase/server'
+import { createWriter } from '@/lib/supabase/writer'
 import { noteDatabaseUnavailable } from '@/lib/supabase/unavailable'
 import { ALL_GAMES } from '@/lib/games/config'
 
@@ -26,7 +26,8 @@ const eventSchema = z.discriminatedUnion('event', [
  * on close, how long it was open.
  */
 export async function POST(request: NextRequest) {
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+  const writer = createWriter()
+  if (!writer) {
     return new NextResponse(null, { status: 204 })
   }
 
@@ -36,8 +37,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const supabase = await createClient()
-    const { error } = await supabase.from('game_events').insert({
+    const { error } = await writer.from('game_events').insert({
       game_id: parsed.data.gameId,
       event: parsed.data.event,
       duration_seconds: parsed.data.event === 'close' ? parsed.data.durationSeconds : null,

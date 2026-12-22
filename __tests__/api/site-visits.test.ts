@@ -13,6 +13,10 @@ vi.mock('@/lib/supabase/server', () => ({
   }),
 }))
 
+vi.mock('@supabase/supabase-js', () => ({
+  createClient: () => ({ from: (...args: unknown[]) => mockFrom(...args) }),
+}))
+
 import { GET, POST } from '@/app/api/site-visits/route'
 
 describe('/api/site-visits', () => {
@@ -20,6 +24,7 @@ describe('/api/site-visits', () => {
     vi.clearAllMocks()
     process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://test.supabase.co'
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'test-key'
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-key'
 
     // Default: mockFrom returns select/insert chains
     mockSelect.mockReturnValue({ count: 42, error: null })

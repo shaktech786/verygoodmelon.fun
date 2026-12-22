@@ -1,18 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
-import type { Database, TablesInsert } from '@/types/database'
+import { createWriter } from '@/lib/supabase/writer'
+import type { TablesInsert } from '@/types/database'
 import { DILEMMAS } from '@/lib/games/hard-choices/dilemmas'
 
 const DILEMMA_IDS = new Set(DILEMMAS.map((dilemma) => dilemma.id))
-
-/** The browser's key cannot write votes, so only a request checked here is counted. */
-function voteWriter() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY
-  if (!url || !key) return null
-  return createSupabaseClient<Database>(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
-}
 
 const recordFailed = () => NextResponse.json({ error: 'Failed to record vote' }, { status: 500 })
 
@@ -41,7 +33,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const writer = voteWriter()
+    const writer = createWriter()
     if (!writer) {
       console.error('Cannot record votes: NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is not set')
       return recordFailed()
