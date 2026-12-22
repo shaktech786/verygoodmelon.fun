@@ -38,11 +38,10 @@ Create `.env.local` (never commit this file):
 # Supabase (for future game data)
 NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key
+SUPABASE_SERVICE_ROLE_KEY=your_service_role_key  # server only; needed to record votes and words
 
 # AI Services
 GOOGLE_GEMINI_API_KEY=your_gemini_key
-GOOGLE_GEMINI_MODEL=gemini-2.0-flash-exp
-GOOGLE_PROJECT_ID=your_project_id
 OPENAI_API_KEY=your_openai_key
 
 # Site Configuration
@@ -64,13 +63,13 @@ npm run start            # Start production server
 
 # Testing
 npm test                 # Run all tests
-npm run test:integration # Run integration tests (real API)
+npm run test:e2e         # Playwright end-to-end tests
 npm run test:watch       # Watch mode
 npm run test:ui          # Visual test UI
 
 # Code Quality
 npm run lint             # Run ESLint
-npm run type-check       # TypeScript type checking (if added)
+npm run typecheck        # TypeScript type checking
 ```
 
 ---
@@ -97,24 +96,22 @@ verygoodmelon.fun/
 │       └── EmptyState.tsx
 ├── lib/
 │   ├── ai/                   # AI integration
-│   │   └── gemini.ts         # Gemini wrapper
+│   │   ├── gemini.ts         # Model client
+│   │   └── budget.ts         # Call budget and route names
 │   ├── hooks/                # React hooks
 │   │   └── useAccessibility.ts
 │   └── utils/                # Utilities
 │       └── cn.ts             # Classname utility
 ├── types/                    # TypeScript types
 │   └── accessibility.ts
-├── tests/
-│   ├── integration/          # Integration tests (real API)
-│   │   └── gemini.test.ts
-│   └── setup.ts              # Test setup
+├── __tests__/                # Unit (Vitest) and e2e (Playwright) tests
 ├── docs/                     # Documentation
 ├── public/                   # Static assets
 │   ├── logo.png              # Watermelon logo
 │   └── icon.png              # Favicon
 ├── .claude/                  # Claude Code memory
 │   └── CLAUDE.md
-├── vitest.config.ts          # Vitest configuration
+├── vitest.config.mts         # Vitest configuration
 └── package.json
 ```
 
@@ -225,20 +222,9 @@ export function GamePage() {
 
 ### AI Integration
 - NEVER expose "AI" to users
-- Always have fallbacks
-- Handle errors gracefully
-- Test with real API
-
-```typescript
-// ✅ Good: Invisible AI
-const content = await generateGameContent('story', context)
-if (!content) {
-  return FALLBACK_CONTENT
-}
-
-// ❌ Bad: Exposes AI
-<p>AI is generating your story...</p>
-```
+- Get the client with `getGemini('route-name')` and name the route in `lib/ai/budget.ts`
+- Always answer with a written fallback in `catch`
+- Pattern and rules: [AI_INTEGRATION.md](./AI_INTEGRATION.md)
 
 ---
 
@@ -258,29 +244,13 @@ describe('cn', () => {
 })
 ```
 
-### Integration Tests
-Test real API integrations (NO MOCKS).
+### API and End-to-End Tests
+Route tests in `__tests__/api/` mock the model and the database. Playwright specs in `__tests__/e2e/` drive a production build.
 
-```typescript
-// tests/integration/gemini.test.ts
-describe('Gemini Integration', () => {
-  it('should generate text', async () => {
-    const result = await generateText('Hello')
-    expect(result).toBeTruthy()
-  }, 30000)
-})
-```
-
-Run with:
 ```bash
-npm run test:integration
+npm test
+npm run test:e2e
 ```
-
-**Why real API tests?**
-- Ensures production functionality
-- Catches API changes
-- No mock drift
-- Validates prompts
 
 ### Accessibility Testing
 **Manual tests (required before shipping):**
@@ -379,8 +349,7 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 2. Environment Variables tab
 3. Add each variable:
    - `GOOGLE_GEMINI_API_KEY`
-   - `GOOGLE_GEMINI_MODEL`
-   - `GOOGLE_PROJECT_ID`
+   - `SUPABASE_SERVICE_ROLE_KEY`
    - `OPENAI_API_KEY`
    - Supabase variables
 
@@ -457,25 +426,7 @@ Before deploying:
 
 ### Adding AI Features
 
-1. **Use existing helpers**
-   ```typescript
-   import { generateGameContent } from '@/lib/ai/gemini'
-
-   const content = await generateGameContent('story', context, {
-     style: 'playful',
-     length: 'short'
-   })
-   ```
-
-2. **Add fallback**
-   ```typescript
-   const finalContent = content || FALLBACK_CONTENT
-   ```
-
-3. **Test integration**
-   ```bash
-   npm run test:integration
-   ```
+Follow [AI_INTEGRATION.md](./AI_INTEGRATION.md): name the route in `lib/ai/budget.ts`, call `getGemini`, write the fallback, and test that the fallback is served when the model fails.
 
 ### Updating Accessibility Controls
 
@@ -508,19 +459,13 @@ npm install
 
 ### Test Failures
 
-**Issue:** Integration tests fail
+**Issue:** A single test fails
 ```bash
-# Check API keys
-cat .env.local | grep GEMINI
-
-# Run with verbose logging
-npm run test:integration -- --reporter=verbose
+npm test -- --run path/to/file.test.ts
 ```
 
 **Issue:** Timeout errors
 - Increase timeout in test: `it('test', async () => { ... }, 60000)`
-- Check network connection
-- Verify API key is valid
 
 ### Development Server Issues
 

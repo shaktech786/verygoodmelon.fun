@@ -50,10 +50,10 @@
 - **Framework:** Next.js 16 (App Router + Turbopack)
 - **Language:** TypeScript (strict mode)
 - **Styling:** Tailwind CSS v4
-- **AI:** Google Gemini 2.0 Flash (invisible to users)
+- **AI:** Google Gemini, model ID in `lib/ai/gemini.ts` (invisible to users)
 - **Database:** Supabase PostgreSQL
 - **Deployment:** Vercel (auto-deploy on push to main)
-- **Testing:** Vitest (real API tests, NO MOCKS)
+- **Testing:** Vitest (third parties mocked) and Playwright
 
 ---
 
@@ -74,18 +74,25 @@ Before building ANYTHING, answer these:
 ## Code Patterns
 
 ### AI Integration (Invisible)
-```typescript
-import { generateGameContent } from '@/lib/ai/gemini'
 
-// ✅ GOOD: AI is invisible
-const description = await generateGameContent('description', context, {
-  style: 'calming',
-  length: 'short'
-})
+```ts
+import { GEMINI_MODEL, MINIMAL_THINKING, getGemini } from '@/lib/ai/gemini'
 
-// ❌ BAD: Exposes AI to user
-<p>AI is generating your story...</p>
+try {
+  const gemini = await getGemini('route-name')
+  const result = await gemini.models.generateContent({
+    model: GEMINI_MODEL,
+    contents: prompt,
+    config: { maxOutputTokens: 100, ...MINIMAL_THINKING },
+  })
+  return NextResponse.json({ line: result.text?.trim() || FALLBACK })
+} catch (error) {
+  console.error('Line generation failed:', error)
+  return NextResponse.json({ line: FALLBACK }) // written by hand
+}
 ```
+
+Server only. Add `'route-name'` to `ModelRoute` in `lib/ai/budget.ts`. `getGemini` throws when the key is missing or the budget is spent, so the `catch` must answer with a written fallback.
 
 ### Accessibility Controls
 ```typescript
@@ -143,12 +150,12 @@ verygoodmelon.fun/
 │   └── ui/                    # Reusable UI
 ├── lib/
 │   ├── ai/                    # AI integration
-│   │   └── gemini.ts          # Gemini wrapper
+│   │   ├── gemini.ts          # Model client
+│   │   └── budget.ts          # Call budget and route names
 │   └── hooks/                 # React hooks
 │       └── useAccessibility.ts
 ├── types/                     # TypeScript types
-├── tests/
-│   └── integration/           # Real API tests
+├── __tests__/                 # Unit and e2e tests
 └── public/                    # Static assets
 ```
 
@@ -164,32 +171,11 @@ verygoodmelon.fun/
 5. Test with screen reader
 6. Verify "less anxious" goal
 
-### Using AI Invisibly
-```typescript
-// Generate content
-const content = await generateText(prompt, { temperature: 0.9 })
-
-// Stream content (but hide "typing" indicator)
-await generateTextStream(prompt, (chunk) => {
-  // Update UI silently
-  setText(prev => prev + chunk)
-})
-
-// Multi-turn conversation
-const conversation = new GeminiConversation()
-const response = await conversation.sendMessage(userInput)
-```
-
 ### Testing
 ```bash
-# Run all tests
-npm test
-
-# Run integration tests with real API (NO MOCKS)
-npm run test:integration
-
-# Watch mode
-npm run test:watch
+npm test            # Vitest
+npm run test:watch  # Watch mode
+npm run test:e2e    # Playwright
 ```
 
 ---

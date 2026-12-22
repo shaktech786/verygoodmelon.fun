@@ -84,8 +84,8 @@ npm run dev
 # Run tests
 npm test
 
-# Run integration tests (requires API keys)
-npm run test:integration
+# Run end-to-end tests
+npm run test:e2e
 ```
 
 ### Key Files
@@ -94,7 +94,7 @@ npm run test:integration
 - `lib/ai/` - AI integration helpers
 - `lib/hooks/` - React hooks (including useAccessibility)
 - `components/accessibility/` - Accessibility control UI
-- `tests/integration/` - Real API integration tests
+- `__tests__/` - Unit and end-to-end tests
 
 ### Before Building Anything
 Read the quality bar questions in [DESIGN_PHILOSOPHY.md](./DESIGN_PHILOSOPHY.md#quality-bar):

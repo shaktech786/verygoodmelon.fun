@@ -53,28 +53,32 @@ If any answer is "no" or "maybe" → Don't build it.
 - **Language:** TypeScript (strict mode)
 - **Styling:** Tailwind CSS v4
 - **AI:** Google Gemini via `@google/genai`, model ID only in `lib/ai/gemini.ts` (invisible to users)
-- **Testing:** Vitest (real API tests, NO MOCKS)
+- **Testing:** Vitest (`__tests__/`, third parties mocked) and Playwright (`__tests__/e2e/`)
 
 ---
 
 ## Code Patterns
 
 ### AI Integration (Invisible)
-```typescript
-// ✅ GOOD
-import { generateGameContent } from '@/lib/ai/gemini'
 
-const content = await generateGameContent('story', context, {
-  style: 'calming',
-  length: 'short'
-})
+```ts
+import { GEMINI_MODEL, MINIMAL_THINKING, getGemini } from '@/lib/ai/gemini'
 
-// Fallback if AI unavailable
-const final = content || FALLBACK_CONTENT
-
-// ❌ BAD
-<p>AI is generating your story...</p>
+try {
+  const gemini = await getGemini('route-name')
+  const result = await gemini.models.generateContent({
+    model: GEMINI_MODEL,
+    contents: prompt,
+    config: { maxOutputTokens: 100, ...MINIMAL_THINKING },
+  })
+  return NextResponse.json({ line: result.text?.trim() || FALLBACK })
+} catch (error) {
+  console.error('Line generation failed:', error)
+  return NextResponse.json({ line: FALLBACK }) // written by hand
+}
 ```
+
+Server only. Add `'route-name'` to `ModelRoute` in `lib/ai/budget.ts`. `getGemini` throws when the key is missing or the budget is spent, so the `catch` must answer with a written fallback. Never say "AI" in the UI. See `docs/AI_INTEGRATION.md`.
 
 ### Accessibility Pattern
 ```typescript
@@ -126,43 +130,23 @@ export function Game({ title, onComplete }: GameProps) {
 ## File Structure
 
 ```
-shak.fun/
+verygoodmelon.fun/
 ├── app/                    # Next.js pages
 ├── components/
 │   ├── accessibility/      # Accessibility controls
 │   ├── games/             # Game components
 │   └── ui/                # Reusable UI
 ├── lib/
-│   ├── ai/gemini.ts       # AI helpers
+│   ├── ai/                # Model client and budget
 │   └── hooks/             # React hooks
 ├── types/                 # TypeScript types
-├── tests/integration/     # Real API tests
+├── __tests__/             # Unit and e2e tests
 └── docs/                  # Full documentation
 ```
 
 ---
 
 ## Common Tasks
-
-### Generate AI Content
-```typescript
-import { generateGameContent } from '@/lib/ai/gemini'
-
-// Story
-const story = await generateGameContent('story', 'a watermelon', {
-  style: 'playful',
-  length: 'short'
-})
-
-// Description
-const desc = await generateGameContent('description', 'a garden', {
-  style: 'calming',
-  length: 'medium'
-})
-
-// Always have fallback
-const final = content || FALLBACK_CONTENT
-```
 
 ### Use Accessibility Settings
 ```typescript
@@ -209,40 +193,29 @@ function MyComponent() {
 
 ```typescript
 // ✅ GOOD: Use path aliases
-import { generateText } from '@/lib/ai/gemini'
+import { getGemini } from '@/lib/ai/gemini'
 import { useAccessibility } from '@/lib/hooks/useAccessibility'
 import { cn } from '@/lib/utils/cn'
 
 // ❌ BAD: Relative paths
-import { generateText } from '../../../lib/ai/gemini'
+import { getGemini } from '../../../lib/ai/gemini'
 ```
 
 ---
 
 ## Testing
 
-```typescript
-// Integration test (real API, NO MOCKS)
-import { generateText } from '@/lib/ai/gemini'
-
-describe('Gemini Integration', () => {
-  it('should generate text', async () => {
-    const result = await generateText('Hello')
-
-    expect(result).not.toBeNull()
-    expect(typeof result).toBe('string')
-  }, 30000) // 30s timeout for API
-})
+```bash
+npm test                # Vitest; the model and database are mocked
+npm run test:e2e        # Playwright, against a production build
 ```
-
-Run: `npm run test:integration`
 
 ---
 
 ## What NOT to Do
 
 - ❌ Show "AI" anywhere in UI
-- ❌ Use mocks in integration tests
+- ❌ Call a model without a written fallback
 - ❌ Skip accessibility features
 - ❌ Ignore keyboard navigation
 - ❌ Create clones of existing games

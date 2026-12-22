@@ -23,7 +23,8 @@
 
 ## Paths
 ```
-lib/ai/gemini.ts       - AI helpers
+lib/ai/gemini.ts       - Model client (getGemini)
+lib/ai/budget.ts       - Call budget and route names
 lib/hooks/             - React hooks
 components/accessibility/ - A11y controls
 docs/                  - Full context if needed
@@ -31,9 +32,9 @@ docs/                  - Full context if needed
 
 ## Patterns
 ```ts
-// AI (invisible)
-import { generateCached } from '@/lib/ai/token-manager'
-const text = await generateCached(key, prompt, { maxTokens: 256 })
+// AI (invisible, server only): name the route in lib/ai/budget.ts,
+// and answer with a written fallback in catch
+const gemini = await getGemini('route-name')
 
 // Accessibility
 import { useAccessibility } from '@/lib/hooks/useAccessibility'
@@ -46,7 +47,8 @@ const { settings } = useAccessibility()
 ## Commands
 ```bash
 npm run dev             # Start dev
-npm run test:integration # Real API tests (no mocks)
+npm test                # Unit tests (model mocked)
+npm run qa              # Typecheck, lint, build, e2e
 ```
 
 **Full docs:** `/docs/AI_CONTEXT.md` (only read if needed)
