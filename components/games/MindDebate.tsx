@@ -46,6 +46,8 @@ const NAME_MAX = 60
 const TOPIC_MAX = 120
 // The row that says a turn is on its way sits below the last turn and grows the page by itself, so a little room below still counts as the bottom
 const STICK_TO_BOTTOM_PX = 160
+// About a line of text. A turn landing can shift the page up a few pixels by itself, and that is not a reader going back
+const READING_BACK_PX = 24
 // Below this width the transcript grows with the page instead of scrolling in a box of its own
 const TRANSCRIPT_BOX_QUERY = '(min-width: 640px)'
 const ABORTED = Symbol('aborted')
@@ -155,7 +157,8 @@ export default function MindDebate() {
   const focusNextRef = useRef<FocusTarget | null>(null)
 
   const stickToBottomRef = useRef(true)
-  const lastScrollRef = useRef(0)
+  // The furthest down the page has been since the end was last on screen
+  const furthestScrollRef = useRef(0)
   // The session covers a whole debate; play covers what is being shown now, so Stop can pause the show without dropping a reply already paid for
   const sessionRef = useRef<AbortController | null>(null)
   const playRef = useRef<AbortController | null>(null)
@@ -219,8 +222,8 @@ export default function MindDebate() {
       ? el.scrollTop + el.clientHeight >= el.scrollHeight - STICK_TO_BOTTOM_PX
       : el.getBoundingClientRect().bottom <= visibleBottom(barRef.current) + STICK_TO_BOTTOM_PX
     const position = inBox ? el.scrollTop : window.scrollY
-    const movedUp = position < lastScrollRef.current - 1
-    lastScrollRef.current = position
+    const movedUp = position < furthestScrollRef.current - READING_BACK_PX
+    furthestScrollRef.current = atBottom ? position : Math.max(position, furthestScrollRef.current)
     // Only the reader moving up counts as reading back. A long turn landing grows the transcript
     // before the follow scroll catches up, and a scroll event in that gap must not pause the debate.
     if (atBottom) stickToBottomRef.current = true
@@ -246,6 +249,7 @@ export default function MindDebate() {
     if (!advanceRef.current) return
     advanceRef.current()
     stickToBottomRef.current = true
+    furthestScrollRef.current = 0
     if (!turnByTurnRef.current) stopRef.current?.focus()
   }
 
@@ -371,6 +375,7 @@ export default function MindDebate() {
     playRef.current = play
 
     stickToBottomRef.current = true
+    furthestScrollRef.current = 0
     setPhase('debating')
     setInterruption(null)
     setDeclineReason(null)

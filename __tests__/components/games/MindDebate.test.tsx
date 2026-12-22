@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react'
+import { act, render, screen, fireEvent } from '@testing-library/react'
 import { vi } from 'vitest'
 import MindDebate from '@/components/games/MindDebate'
 import { CareModeProvider } from '@/components/games/CareMode'
@@ -80,5 +80,59 @@ describe('The Arena, when a written question sounds like someone in danger', () 
     expect(await screen.findByText(REFUSAL)).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /988/ })).not.toBeInTheDocument()
     expect(careStored()).toBe(false)
+  })
+})
+
+describe('The Arena on a phone, where the page itself scrolls', () => {
+  const scrolledTo = (y: number) => {
+    vi.stubGlobal('scrollY', y)
+    fireEvent.scroll(window)
+  }
+  const passTime = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    localStorage.clear()
+    sessionStorage.clear()
+    fetchMock.mockReset()
+    fetchMock.mockImplementation(async (_url: string, init: RequestInit) => {
+      const { round } = JSON.parse(String(init.body))
+      return { ok: true, json: async () => ({ argument: `Point${round}`, round }) }
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    vi.stubGlobal('scrollBy', vi.fn())
+    Element.prototype.scrollIntoView = vi.fn()
+    // A long turn has just landed: the end of the transcript is far below the screen
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ top: 0, bottom: 4000 } as DOMRect)
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
+  it('goes on when a turn landing shifts the page by a few pixels', async () => {
+    startDebate('Is free will an illusion?')
+    await passTime(400)
+    expect(screen.getByText('Point1')).toBeInTheDocument()
+
+    scrolledTo(669)
+    scrolledTo(666)
+    await passTime(2500)
+
+    expect(screen.getByText('Point2')).toBeInTheDocument()
+  })
+
+  it('waits when the reader scrolls back, however slowly', async () => {
+    startDebate('Is free will an illusion?')
+    await passTime(400)
+
+    scrolledTo(669)
+    for (let y = 659; y > 600; y -= 10) scrolledTo(y)
+    await passTime(2500)
+
+    expect(screen.queryByText('Point2')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Next turn' })).toBeInTheDocument()
   })
 })
