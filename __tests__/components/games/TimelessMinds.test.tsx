@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { vi, beforeEach, describe, it, expect } from 'vitest'
+import { vi, beforeAll, beforeEach, describe, it, expect } from 'vitest'
 
 const mockFetch = vi.fn()
 global.fetch = mockFetch
@@ -86,6 +86,11 @@ async function renderRoom(ui: React.ReactElement = <TimelessMinds />) {
   render(ui)
   await userEvent.click(await screen.findByRole('button', { name: /^Socrates/ }))
 }
+
+// The call loads on demand, and on a busy machine the first load outlasts a test's one-second wait
+beforeAll(async () => {
+  await import('@/components/games/SageCall')
+})
 
 describe('TimelessMinds', () => {
   beforeEach(() => {
