@@ -409,6 +409,27 @@ test.describe('The Awakening', () => {
       await expect(support.getByRole('link', { name: '988' })).toBeInViewport()
     })
 
+    test('regression: waking in care brings the helplines on screen even when the scroll is cut short', async ({ page }) => {
+      await offline(page, { reflection: 'Thank you for trusting this page.', care: true })
+      await page.goto('/games/first-breath')
+      await speak(page, 'It is so quiet here. I think I would like to stay.')
+      const wake = page.getByRole('button', { name: 'Wake up' })
+      await expect(wake).toBeVisible()
+
+      // Anything else that scrolls the page mid-way, as a layout change or a thumb would, ends a gliding scroll where it is
+      await page.evaluate(() => {
+        window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })
+        document.addEventListener('submit', () => {
+          window.addEventListener('scroll', () => window.scrollTo({ top: window.scrollY, behavior: 'instant' }), { once: true })
+        }, { once: true, capture: true })
+      })
+      // Pressed in place: a real tap would first scroll the button to where it likes it
+      await wake.dispatchEvent('click')
+
+      await expect(page.getByRole('heading', { name: 'Good morning' })).toBeFocused()
+      await expect(page.getByRole('complementary', { name: 'Support' }).getByRole('link', { name: '988' })).toBeInViewport()
+    })
+
     test('regression: when the reply never comes, support leads on screen, with no sky and no promise of morning', async ({ page }) => {
       // The reply is held until the game's own twenty-second wait gives up on it
       test.slow()

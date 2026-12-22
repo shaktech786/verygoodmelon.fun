@@ -148,15 +148,16 @@ export default function FirstWords() {
   // comes into view, even when that answer (or the lack of one) arrives after the dawn sky has been scrolled to
   const afterWords = submitted !== null
   const supportFirst = afterWords && (care || unjudged)
+  // Support is never glided to: anything that scrolls the page mid-way ends a glide, and would leave the helplines off screen.
   useEffect(() => {
-    if (supportFirst) careRef.current?.scrollIntoView({ block: 'start', behavior: scrollBehavior.current })
+    if (supportFirst) careRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
   }, [supportFirst])
 
   // The sky turning to morning is the payoff, so bring it on screen before focus moves; in care, the support stays in view
   useEffect(() => {
     if (!awake) return
-    const inView = care ? careRef : sceneRef
-    inView.current?.scrollIntoView({ block: 'start', behavior: scrollBehavior.current })
+    if (care) careRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
+    else sceneRef.current?.scrollIntoView({ block: 'start', behavior: scrollBehavior.current })
     morningRef.current?.focus({ preventScroll: true })
   }, [awake, care])
 
