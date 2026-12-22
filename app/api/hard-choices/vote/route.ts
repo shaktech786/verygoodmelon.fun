@@ -1,9 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
-import type { TablesInsert } from '@/types/database'
+import type { Database, TablesInsert } from '@/types/database'
 import { DILEMMAS } from '@/lib/games/hard-choices/dilemmas'
 
 const DILEMMA_IDS = new Set(DILEMMAS.map((dilemma) => dilemma.id))
+
+/** The browser's key cannot write votes, so only a request checked here is counted. */
+function voteWriter() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!url || !key) return null
+  return createSupabaseClient<Database>(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
+}
+
+const recordFailed = () => NextResponse.json({ error: 'Failed to record vote' }, { status: 500 })
 
 export async function POST(request: NextRequest) {
   try {
@@ -30,7 +41,11 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const supabase = await createClient()
+    const writer = voteWriter()
+    if (!writer) {
+      console.error('Cannot record votes: NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is not set')
+      return recordFailed()
+    }
 
     // Insert the vote
     const voteData: TablesInsert<'hard_choices_votes'> = {
@@ -38,19 +53,17 @@ export async function POST(request: NextRequest) {
       choice: choice as 'A' | 'B'
     }
 
-    const { error: insertError } = await supabase
+    const { error: insertError } = await writer
       .from('hard_choices_votes')
       .insert(voteData)
 
     if (insertError) {
       console.error('Error inserting vote:', insertError)
-      return NextResponse.json(
-        { error: 'Failed to record vote' },
-        { status: 500 }
-      )
+      return recordFailed()
     }
 
     // Get updated vote counts
+    const supabase = await createClient()
     const { count: countA, error: errorA } = await supabase
       .from('hard_choices_votes')
       .select('*', { count: 'exact', head: true })
