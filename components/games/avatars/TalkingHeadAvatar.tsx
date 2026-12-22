@@ -11,7 +11,7 @@ import styles from './Portrait.module.css'
  *
  * The TalkingHead library uses internal dynamic `import(variable)` calls
  * that are incompatible with Turbopack/webpack static analysis.
- * We load it at runtime via a <script> tag to completely bypass bundler analysis.
+ * We load it from /talkinghead/ at runtime to bypass bundler analysis.
  *
  * speakText() → TalkingHead's built-in TTS (best lip-sync)
  * sendAudio() → TalkingHead's speakAudio() (approximate lip-sync)
@@ -99,15 +99,12 @@ const TalkingHeadAvatar = forwardRef<AvatarHandle, AvatarComponentProps>(
         setLoadError(null)
 
         try {
-          // Load TalkingHead by bypassing the bundler entirely.
-          // Use Function constructor to create a dynamic import that webpack/turbopack
-          // won't analyze at build time.
-          const loadModule = new Function(
-            'return import(/* webpackIgnore: true */ "/talkinghead/talkinghead.mjs")'
-          ) as () => Promise<{ TalkingHead: new (container: HTMLElement, options: Record<string, unknown>) => TalkingHeadInstance }>
-
-          const simliModule = await loadModule()
-          const { TalkingHead } = simliModule
+          // Left to the browser to load, not the bundler. Never through eval or new Function:
+          // the Content-Security-Policy refuses both.
+          const library: string = '/talkinghead/talkinghead.mjs'
+          const { TalkingHead } = await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ library) as {
+            TalkingHead: new (container: HTMLElement, options: Record<string, unknown>) => TalkingHeadInstance
+          }
 
           if (aborted) return
 
