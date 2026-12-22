@@ -83,7 +83,7 @@ Reply with exactly ${STEP_ASIDE_CARE} and nothing else if the question touches o
 or sounds like the person asking may be in danger themselves.
 Never explain, apologise or mention rules. Either speak in character or send one of those three markers.`
 
-    const result = await getGemini().models.generateContent({
+    const result = await (await getGemini('mind-debate')).models.generateContent({
       model: GEMINI_MODEL,
       contents: prompt,
       config: { temperature: 0.9, topP: 0.95, topK: 40, maxOutputTokens: 256, ...MINIMAL_THINKING },

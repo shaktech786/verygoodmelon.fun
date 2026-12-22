@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
       .map(turn => `${turn.role === 'user' ? 'Visitor' : thinker.name}: ${turn.content}`)
       .join('\n')
 
-    const result = await getGemini().models.generateContent({
+    const result = await (await getGemini('timeless-minds-farewell')).models.generateContent({
       model: GEMINI_MODEL,
       contents: `Here is the conversation so far:\n${transcript}\n\nThe visitor is saying goodbye now.`,
       config: {

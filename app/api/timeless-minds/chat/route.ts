@@ -118,7 +118,7 @@ ${JUDGED_REPLY_FORMAT}`
       parts: [{ text: turn.content }]
     }))
 
-    const chat = getGemini().chats.create({
+    const chat = (await getGemini('timeless-minds-chat')).chats.create({
       model: GEMINI_MODEL,
       history,
       config: {

@@ -81,7 +81,7 @@ export async function POST(request: NextRequest) {
   const timeOfDay = parsed.data.timeOfDay ?? timeOfDayAt(new Date())
 
   try {
-    const result = await getGemini().models.generateContent({
+    const result = await (await getGemini('calm-garden-suggest')).models.generateContent({
       model: GEMINI_MODEL,
       contents: buildSuggestionPrompt(plants, season, timeOfDay),
       config: {

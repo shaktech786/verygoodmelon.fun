@@ -1,6 +1,7 @@
 import { createReflectHandler } from '@/lib/games/community-words/reflect'
 
 export const POST = createReflectHandler({
+  modelRoute: 'last-words-reflect',
   logLabel: 'Last words',
   prompt: (words) => `On a quiet website, someone was asked what their final words to the world would be. They wrote:
 

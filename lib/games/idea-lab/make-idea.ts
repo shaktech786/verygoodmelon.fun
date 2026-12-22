@@ -1,4 +1,5 @@
 import { GEMINI_MODEL, MINIMAL_THINKING, getGemini } from '@/lib/ai/gemini'
+import type { ModelRoute } from '@/lib/ai/budget'
 import { moderateSubmission, soundsLikeDistress } from '@/lib/games/community-words/moderation'
 import { BASE_CONCEPTS, HAND_WRITTEN_NAMES, findKnownResult } from './concepts'
 import { ideaKey } from './shared-lab'
@@ -45,8 +46,8 @@ export interface MadeIdea {
  * An answer that lands on a hand-written idea is that same concept, so it keeps the idea's name and
  * emoji. Its line stays the one written for this request: the hand-written line belongs to another recipe.
  */
-export async function makeIdea(prompt: string, inputs: readonly string[]): Promise<MadeIdea> {
-  const result = await getGemini().models.generateContent({
+export async function makeIdea(route: ModelRoute, prompt: string, inputs: readonly string[]): Promise<MadeIdea> {
+  const result = await (await getGemini(route)).models.generateContent({
     model: GEMINI_MODEL,
     contents: prompt,
     config: {

@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
       if (shared) return NextResponse.json(shared)
     }
 
-    const made = await makeIdea(buildMixPrompt(concept1, concept2), [concept1, concept2])
+    const made = await makeIdea('idea-lab-combine', buildMixPrompt(concept1, concept2), [concept1, concept2])
 
     // Kept for everyone who mixes this pair after. If another player kept theirs a moment sooner, theirs is the answer.
     if (shareable) {

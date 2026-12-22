@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { unstable_cache } from 'next/cache'
-import { generateText, initializeGemini, isAIAvailable } from '@/lib/ai/gemini'
+import { GEMINI_MODEL, MINIMAL_THINKING, getGemini } from '@/lib/ai/gemini'
 
 // ---------------------------------------------------------------------------
 // Themes we rotate through
@@ -44,12 +44,11 @@ function themeFor(day: string): string {
 
 /** Writes the day's thought. Throws when nothing usable comes back, so a failure is never cached. */
 async function writeThought(day: string): Promise<FreshThought> {
-  initializeGemini()
-  if (!isAIAvailable()) throw new Error('Fresh thought unavailable')
   const theme = themeFor(day)
 
-  const raw = await generateText(
-    `Write a short philosophical reflection on the theme of "${theme}".
+  const result = await (await getGemini('thoughts-fresh')).models.generateContent({
+    model: GEMINI_MODEL,
+    contents: `Write a short philosophical reflection on the theme of "${theme}".
 
 Requirements:
 - Title: 2-5 words, evocative, not generic
@@ -64,13 +63,15 @@ Return ONLY valid JSON in this exact format (no markdown, no code fences):
 {"title": "...", "body": "...", "theme": "${theme}"}
 
 Use \\n\\n to separate paragraphs in the body.`,
-    {
+    config: {
       temperature: 0.95,
-      maxTokens: 600,
+      maxOutputTokens: 600,
       systemInstruction:
         'You are a warm, observant writer who notices small truths about being human. You write short reflections that feel like journal entries — personal, unhurried, quietly insightful. You never lecture. You never use cliches. Your words help people feel a little less alone.',
-    }
-  )
+      ...MINIMAL_THINKING,
+    },
+  })
+  const raw = result.text
   if (!raw) throw new Error('Fresh thought came back empty')
 
   const cleaned = raw.replace(/```json\s*/g, '').replace(/```\s*/g, '').trim()

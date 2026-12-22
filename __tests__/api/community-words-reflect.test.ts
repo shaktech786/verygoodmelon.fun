@@ -5,7 +5,7 @@ const generateContent = vi.fn()
 vi.mock('@/lib/ai/gemini', () => ({
   GEMINI_MODEL: 'test-model',
   MINIMAL_THINKING: {},
-  getGemini: () => ({ models: { generateContent } }),
+  getGemini: async () => ({ models: { generateContent } }),
 }))
 
 import { POST as lastWordsReflect } from '@/app/api/last-words/reflect/route'

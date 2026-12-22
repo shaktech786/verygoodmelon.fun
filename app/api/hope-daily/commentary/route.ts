@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
   const fallback = fallbackCommentary(guess, guessNumber)
 
   try {
-    const result = await getGemini().models.generateContent({
+    const result = await (await getGemini('hope-daily-commentary')).models.generateContent({
       model: GEMINI_MODEL,
       contents: `The player guessed "${guess}".`,
       config: {

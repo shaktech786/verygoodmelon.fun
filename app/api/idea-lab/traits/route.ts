@@ -16,7 +16,7 @@ const isSortable = (value: unknown): value is string =>
 
 /** Asks for a family and a weight for each idea; an idea with no usable answer is simply left out. */
 async function sort(names: readonly string[]): Promise<{ name: string; traits: Traits }[]> {
-  const result = await getGemini().models.generateContent({
+  const result = await (await getGemini('idea-lab-traits')).models.generateContent({
     model: GEMINI_MODEL,
     contents: buildSortPrompt(names),
     config: { temperature: 0.2, topP: 0.9, maxOutputTokens: 600, ...MINIMAL_THINKING },

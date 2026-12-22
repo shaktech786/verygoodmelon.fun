@@ -57,7 +57,7 @@ ${VISITOR_RULE}
 
 Respond ONLY with JSON: {"firstInsight": "...", "secondInsight": "...", "revealed": "...", "question": "..."}`
 
-    const result = await getGemini().models.generateContent({
+    const result = await (await getGemini('mind-debate-judge')).models.generateContent({
       model: GEMINI_MODEL,
       contents: prompt,
       config: { temperature: 0.7, topP: 0.9, maxOutputTokens: 400, ...MINIMAL_THINKING },

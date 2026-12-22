@@ -12,7 +12,7 @@ const TRIES = 2
 async function runTool(tool: ToolId, idea: string): Promise<MadeIdea> {
   const turnedDown: string[] = []
   for (let attempt = 0; attempt < TRIES; attempt++) {
-    const made = await makeIdea(buildToolPrompt(tool, idea, turnedDown), [idea])
+    const made = await makeIdea('idea-lab-transform', buildToolPrompt(tool, idea, turnedDown), [idea])
     if (!GOLD_KEYS.has(ideaKey(made.name))) return made
     turnedDown.push(made.name)
   }

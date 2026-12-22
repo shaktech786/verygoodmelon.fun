@@ -159,7 +159,8 @@ describe('The Alchemist’s shared lab', () => {
       await combine('Dread', 'dread')
       await combine('Hope', 'kill myself')
 
-      expect(rpc).not.toHaveBeenCalled()
+      // The model budget is asked about any mix; the shared lab hears nothing of these two
+      expect(rpc.mock.calls.filter(([name]) => name.startsWith('alchemist_'))).toEqual([])
     })
 
     it('answers the hand-written pairs itself and keeps them out of the shared lab', async () => {

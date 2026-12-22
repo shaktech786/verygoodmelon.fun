@@ -136,7 +136,7 @@ ${choice}
 Announce it. Respond ONLY with JSON:
 {"mechanicId": "...", "title": "2 to 4 words, ALL CAPS", "description": "what it does, one short sentence", "flavorText": "one kind, playful line about the player or the moment"}`
 
-    const result = await getGemini().models.generateContent({
+    const result = await (await getGemini('cascade-mutate')).models.generateContent({
       model: GEMINI_MODEL,
       contents: prompt,
       config: { temperature: 0.9, maxOutputTokens: 300, ...MINIMAL_THINKING },
@@ -192,7 +192,7 @@ The tagline must mention something particular to this run, such as one of its ru
 
 Respond ONLY with JSON: {"gameName": "...", "tagline": "..."}`
 
-    const result = await getGemini().models.generateContent({
+    const result = await (await getGemini('cascade-mutate')).models.generateContent({
       model: GEMINI_MODEL,
       contents: prompt,
       config: { temperature: 1.0, maxOutputTokens: 150, ...MINIMAL_THINKING },

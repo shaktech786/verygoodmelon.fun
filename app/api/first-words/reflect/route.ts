@@ -1,6 +1,7 @@
 import { createReflectHandler } from '@/lib/games/community-words/reflect'
 
 export const POST = createReflectHandler({
+  modelRoute: 'first-words-reflect',
   logLabel: 'First words',
   prompt: (words) => `On a quiet website, someone imagined the moment after their life ends, whatever that means to them, and then waking back up into today carrying one small thing home. These were the first words they imagined saying on the other side:
 

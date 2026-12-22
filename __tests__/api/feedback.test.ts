@@ -12,9 +12,12 @@ vi.mock('@google/genai', () => ({
 const originalFetch = global.fetch
 
 import { POST } from '@/app/api/feedback/route'
+import { DAILY_FEEDBACK_ISSUES } from '@/lib/ai/budget'
 import { FEEDBACK_LABELS, FEEDBACK_PER_CLIENT, MAX_FEEDBACK_LENGTH, MAX_ISSUE_TITLE_LENGTH, UNTRUSTED_NOTICE } from '@/lib/feedback/issue'
 
 let nextAddress = 0
+// The daily count of issues outlives a test, so each test starts on its own day
+let day = 0
 
 /** Each call comes from its own address unless one is given, so the limiter only bites where a test means it to. */
 const send = (body: unknown, address = `203.0.113.${nextAddress++}`) =>
@@ -30,6 +33,8 @@ const postedIssue = (): { title: string; body: string; labels: string[] } => JSO
 describe('POST /api/feedback', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(Date.UTC(2027, 0, ++day, 12))
     process.env.GITHUB_TOKEN = 'test-token'
     process.env.GOOGLE_GEMINI_API_KEY = 'test-key'
     generateContent.mockResolvedValue({
@@ -46,6 +51,7 @@ describe('POST /api/feedback', () => {
 
   afterEach(() => {
     global.fetch = originalFetch
+    vi.useRealTimers()
     vi.restoreAllMocks()
     delete process.env.GITHUB_TOKEN
     delete process.env.GOOGLE_GEMINI_API_KEY
@@ -80,6 +86,18 @@ describe('POST /api/feedback', () => {
     expect(limited.headers.get('Retry-After')).toBe('600')
     expect(someoneElse.status).toBe(200)
     expect(github()).toHaveBeenCalledTimes(FEEDBACK_PER_CLIENT.max + 1)
+  })
+
+  it('opens no more than the day\'s issues, however many addresses send them', async () => {
+    for (let i = 0; i < DAILY_FEEDBACK_ISSUES; i++) {
+      expect((await send({ feedback: 'A kind note' })).status).toBe(200)
+    }
+    const past = await send({ feedback: 'One note too many' })
+
+    expect(past.status).toBe(429)
+    expect(past.headers.get('Retry-After')).toBe('600')
+    expect(github()).toHaveBeenCalledTimes(DAILY_FEEDBACK_ISSUES)
+    expect(generateContent).toHaveBeenCalledTimes(DAILY_FEEDBACK_ISSUES)
   })
 
   it('creates GitHub issue for valid feedback', async () => {

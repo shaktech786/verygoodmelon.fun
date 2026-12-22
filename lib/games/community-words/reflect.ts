@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { z } from 'zod'
 import { GEMINI_MODEL, MINIMAL_THINKING, getGemini } from '@/lib/ai/gemini'
 import { VISITOR_RULE } from '@/lib/ai/visitor-rule'
+import type { ModelRoute } from '@/lib/ai/budget'
 import { overstepsVisitor } from '@/lib/ai/visitor-guard'
 import { MAX_SUBMISSION_LENGTH, moderateSubmission, soundsLikeDistress } from './moderation'
 import { clientAddress, createRateLimiter } from './rateLimit'
@@ -28,6 +29,8 @@ const requestSchema = z.object({
 })
 
 interface ReflectionVoice {
+  /** Whose share of the model budget a reflection comes out of. */
+  modelRoute: ModelRoute
   /** Builds the instruction around the player's words. */
   prompt: (words: string) => string
   /** Written by hand; used whenever a fresh reflection is not available. */
@@ -154,7 +157,8 @@ export function createReflectHandler(voice: ReflectionVoice) {
 
     let models
     try {
-      models = getGemini().models
+      // Two calls: the judgement and the reply
+      models = (await getGemini(voice.modelRoute, 2)).models
     } catch (error) {
       console.error(`${voice.logLabel} reflect error:`, error)
       return unjudged()
