@@ -35,8 +35,9 @@ let channelCount = 0
  * - Nothing connects until `seedVotes` has been called once: a successful REST
  *   read proves the backend is reachable, so an unreachable one costs no socket.
  * - On INSERT events, increments the count of dilemmas that have been seeded.
- * - If live updates are unavailable, polls only `watchedDilemmaId`, and stops
- *   for good on the first failure rather than retrying a broken backend.
+ * - If live updates are unavailable, polls only `watchedDilemmaId` (at once when
+ *   the socket is lost or the player moves to a seeded one), and stops for good
+ *   on the first failure rather than retrying a broken backend.
  */
 export function useRealtimeVotes(watchedDilemmaId: string | null): UseRealtimeVotesReturn {
   const [votes, setVotes] = useState<Record<string, VoteCounts>>({})
@@ -46,7 +47,11 @@ export function useRealtimeVotes(watchedDilemmaId: string | null): UseRealtimeVo
   const seededIds = useRef(new Set<string>())
   const ownVotes = useRef(new Map<string, number>())
   const watchedIdRef = useRef(watchedDilemmaId)
-  useEffect(() => { watchedIdRef.current = watchedDilemmaId }, [watchedDilemmaId])
+  const refreshNow = useRef<(() => void) | null>(null)
+  useEffect(() => {
+    watchedIdRef.current = watchedDilemmaId
+    refreshNow.current?.()
+  }, [watchedDilemmaId])
 
   const clearUpdated = useCallback((dilemmaId: string) => {
     setRecentlyUpdated((prev) => {
@@ -83,21 +88,31 @@ export function useRealtimeVotes(watchedDilemmaId: string | null): UseRealtimeVo
       polling = null
     }
 
+    const refresh = async (id: string) => {
+      try {
+        const res = await fetch(`/api/hard-choices/votes?dilemmaId=${id}`)
+        if (!res.ok) throw new Error(`Failed to refresh votes: ${res.status}`)
+        const data: VoteCounts = await res.json()
+        setVotes((prev) => ({ ...prev, [id]: { choiceA: data.choiceA, choiceB: data.choiceB } }))
+      } catch {
+        stopPolling()
+      }
+    }
+
     const startPolling = () => {
       if (polling) return
-      polling = setInterval(async () => {
+      polling = setInterval(() => {
         const id = watchedIdRef.current
-        if (!id) return
-        try {
-          const res = await fetch(`/api/hard-choices/votes?dilemmaId=${id}`)
-          if (!res.ok) throw new Error(`Failed to refresh votes: ${res.status}`)
-          const data: VoteCounts = await res.json()
-          setVotes((prev) => ({ ...prev, [id]: { choiceA: data.choiceA, choiceB: data.choiceB } }))
-        } catch {
-          stopPolling()
-        }
+        if (id) void refresh(id)
       }, POLL_INTERVAL_MS)
     }
+
+    // An unseeded dilemma gets its counts with the player's vote; reading it now could race that write.
+    const refreshSeeded = () => {
+      const id = watchedIdRef.current
+      if (polling && id && seededIds.current.has(id)) void refresh(id)
+    }
+    refreshNow.current = refreshSeeded
 
     if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
       startPolling()
@@ -158,6 +173,7 @@ export function useRealtimeVotes(watchedDilemmaId: string | null): UseRealtimeVo
       } else {
         closeChannel(true)
         startPolling()
+        refreshSeeded()
       }
     })
 
