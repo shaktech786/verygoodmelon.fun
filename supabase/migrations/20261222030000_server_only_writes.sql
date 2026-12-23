@@ -5,13 +5,27 @@
 -- public anon key alone, a visitor could store a thought already marked
 -- approved, forge a thinker request, or invent visits and game events.
 -- What can be read does not change.
+--
+-- A table that is not there yet is skipped, policy and all: Supabase refuses
+-- DROP POLICY IF EXISTS on a missing table. Production had no game_events when
+-- this first ran: after creating that table, run this file again.
 
-DROP POLICY IF EXISTS "Anyone can submit thoughts" ON user_thoughts;
-DROP POLICY IF EXISTS "Users can create requests" ON thinker_requests;
-DROP POLICY IF EXISTS "Anyone can insert site visits" ON site_visits;
-DROP POLICY IF EXISTS "Anyone can record game events" ON game_events;
-
-REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON user_thoughts FROM anon, authenticated;
-REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON thinker_requests FROM anon, authenticated;
-REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON site_visits FROM anon, authenticated;
-REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON game_events FROM anon, authenticated;
+DO $$
+DECLARE
+  v_rule RECORD;
+BEGIN
+  FOR v_rule IN
+    SELECT * FROM (VALUES
+      ('user_thoughts', 'Anyone can submit thoughts'),
+      ('thinker_requests', 'Users can create requests'),
+      ('site_visits', 'Anyone can insert site visits'),
+      ('game_events', 'Anyone can record game events')
+    ) AS r(table_name, policy_name)
+  LOOP
+    IF to_regclass('public.' || v_rule.table_name) IS NOT NULL THEN
+      EXECUTE format('DROP POLICY IF EXISTS %I ON public.%I', v_rule.policy_name, v_rule.table_name);
+      EXECUTE format('REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.%I FROM anon, authenticated', v_rule.table_name);
+    END IF;
+  END LOOP;
+END;
+$$;
