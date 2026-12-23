@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 const init = vi.fn()
-vi.mock('@sentry/nextjs', () => ({ init }))
+vi.mock('@sentry/nextjs', () => ({ init, captureRouterTransitionStart: vi.fn() }))
 
 describe('error reports', () => {
   beforeEach(() => {
