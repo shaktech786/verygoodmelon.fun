@@ -8,7 +8,11 @@ function directives(policy: string): Record<string, string[]> {
   }))
 }
 
-const production = directives(contentSecurityPolicy({ isDev: false, supabaseUrl: 'https://db.example.test/rest/v1' }))
+const production = directives(contentSecurityPolicy({
+  isDev: false,
+  supabaseUrl: 'https://db.example.test/rest/v1',
+  errorDsn: 'https://publickey@errors.example.test/7',
+}))
 
 describe('the content security policy', () => {
   it('lets nothing in from elsewhere unless a directive names it', () => {
@@ -25,6 +29,7 @@ describe('the content security policy', () => {
     expect([...new Set(outside)].sort()).toEqual([
       'https://api.simli.ai',
       'https://db.example.test',
+      'https://errors.example.test',
       'https://esm.sh',
       'wss://api.simli.ai',
       'wss://db.example.test',
@@ -46,6 +51,11 @@ describe('the content security policy', () => {
       const connect = directives(contentSecurityPolicy({ isDev: false, supabaseUrl }))['connect-src']
       expect(connect.join(' ')).not.toContain('example')
     }
+  })
+
+  it('lets error reports reach the tracker, without repeating its key', () => {
+    expect(production['connect-src']).toContain('https://errors.example.test')
+    expect(Object.values(production).flat().join(' ')).not.toContain('publickey')
   })
 
   it('goes out with the other two security headers', () => {

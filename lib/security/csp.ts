@@ -7,6 +7,8 @@ interface PolicyOptions {
   isDev: boolean
   /** NEXT_PUBLIC_SUPABASE_URL, when there is one. */
   supabaseUrl?: string
+  /** NEXT_PUBLIC_SENTRY_DSN, when there is one: the browser sends error reports to its host. */
+  errorDsn?: string
 }
 
 /** The import map's home for three, which the TalkingHead portrait loads. */
@@ -21,7 +23,7 @@ function supabaseSources(supabaseUrl?: string): string[] {
   return [origin, origin.replace(/^http/, 'ws')]
 }
 
-export function contentSecurityPolicy({ isDev, supabaseUrl }: PolicyOptions): string {
+export function contentSecurityPolicy({ isDev, supabaseUrl, errorDsn }: PolicyOptions): string {
   const directives: Record<string, string[]> = {
     'default-src': ["'self'"],
     // Inline scripts stay allowed: nonces would force every page to render per request, costing the
@@ -33,7 +35,7 @@ export function contentSecurityPolicy({ isDev, supabaseUrl }: PolicyOptions): st
     'font-src': ["'self'"],
     // blob: and data: are how a 3D model's textures are read back; the service worker fetches the
     // module CDN itself
-    'connect-src': ["'self'", 'data:', 'blob:', MODULE_CDN, ...SIMLI, ...supabaseSources(supabaseUrl)],
+    'connect-src': ["'self'", 'data:', 'blob:', MODULE_CDN, ...SIMLI, ...supabaseSources(supabaseUrl), ...(errorDsn ? [new URL(errorDsn).origin] : [])],
     'worker-src': ["'self'"],
     'object-src': ["'none'"],
     'base-uri': ["'self'"],

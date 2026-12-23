@@ -20,7 +20,7 @@ export default function PrivacyPage() {
   return (
     <Prose
       title="Privacy Policy"
-      meta="Last updated: November 22, 2026"
+      meta="Last updated: December 23, 2026"
       lead={
         <p>
           VeryGoodMelon.Fun exists to help you feel a little lighter. Watching you closely would
@@ -195,9 +195,9 @@ export default function PrivacyPage() {
       <ProseSection id="reliability" title="Keeping the Site Working">
         <ProseList>
           <li>
-            <Term>Error reports (Sentry).</Term> If something breaks, a report is sent with the
-            error, the page it happened on, and your browser and operating system. We do not
-            record your screen or your sessions.
+            <Term>Error reports.</Term> If something breaks, a report is sent to a server we run
+            ourselves, with the error, the page it happened on, and your browser and operating
+            system. We do not record your screen or your sessions.
           </li>
           <li>
             <Term>Abuse protection.</Term> To limit automated abuse, the server briefly holds the
@@ -235,7 +235,8 @@ export default function PrivacyPage() {
             and animated portraits
           </li>
           <li>
-            <InkLink href="https://sentry.io/privacy/">Sentry</InkLink> &mdash; error reports
+            <InkLink href="https://www.netcup.com/en/contact/data-privacy">netcup</InkLink> &mdash;
+            hosts the server that receives our error reports
           </li>
           <li>
             <InkLink href="https://resend.com/legal/privacy-policy">Resend</InkLink> &mdash;

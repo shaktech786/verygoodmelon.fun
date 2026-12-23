@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
         headers: securityHeaders({
           isDev: process.env.NODE_ENV === "development",
           supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
+          errorDsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
         }),
       },
     ];
@@ -34,5 +35,4 @@ export default withSentryConfig(nextConfig, {
   project: process.env.SENTRY_PROJECT,
   silent: !process.env.CI,
   widenClientFileUpload: true,
-  tunnelRoute: "/monitoring",
 });
