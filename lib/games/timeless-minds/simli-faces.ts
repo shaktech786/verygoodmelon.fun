@@ -56,13 +56,10 @@ const THINKER_PRESET_FALLBACKS: Record<string, string> = {
   'malcolm-x': SIMLI_PRESETS.sabour,
   'james-baldwin': SIMLI_PRESETS.sabour,
   'carl-sagan': SIMLI_PRESETS.mark,
-  'stephen-hawking': SIMLI_PRESETS.fred,
   'steve-jobs': SIMLI_PRESETS.tony,
   'cesar-chavez': SIMLI_PRESETS.tony,
   'muhammad-ali': SIMLI_PRESETS.sabour,
-  'bruce-lee': SIMLI_PRESETS.tony,
   'bob-marley': SIMLI_PRESETS.sabour,
-  'oscar-wilde': SIMLI_PRESETS.mark,
 
   // Female thinkers → female presets
   'marie-curie': SIMLI_PRESETS.charlotte,

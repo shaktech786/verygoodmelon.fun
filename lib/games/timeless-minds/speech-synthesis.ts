@@ -33,7 +33,6 @@ const VOICE_PROFILES: Record<string, VoiceCharacteristics> = {
   'marie-curie': { pitch: 1.15, rate: 1.0, volume: 1 },
   'albert-einstein': { pitch: 0.95, rate: 1.05, volume: 1 },
   'carl-sagan': { pitch: 0.9, rate: 0.95, volume: 1 },
-  'stephen-hawking': { pitch: 0.85, rate: 0.9, volume: 1 },
 
   // Modern thinkers - energetic
   'steve-jobs': { pitch: 1.05, rate: 1.1, volume: 1 },

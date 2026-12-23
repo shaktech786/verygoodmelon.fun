@@ -20,8 +20,6 @@ const REFERENCE_IMAGES = {
   'ruth-bader-ginsburg': 'https://upload.wikimedia.org/wikipedia/commons/3/3f/Ruth_Bader_Ginsburg_official_SCOTUS_portrait_crop.jpg',
   'cesar-chavez': 'https://upload.wikimedia.org/wikipedia/commons/c/c2/Cesar_chavez_crop2.jpg',
   'bob-marley': 'https://upload.wikimedia.org/wikipedia/commons/5/5e/Bob-Marley-in-Concert_Zurich_05-30-80.jpg',
-  'stephen-hawking': 'https://upload.wikimedia.org/wikipedia/commons/e/eb/Stephen_Hawking.StarChild.jpg',
-  'oscar-wilde': 'https://upload.wikimedia.org/wikipedia/commons/a/a7/Oscar_Wilde_Sarony.jpg',
 };
 
 async function downloadImage(url, filepath) {

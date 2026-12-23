@@ -216,7 +216,7 @@ test('switching thinker in the phone book mid-reply starts a clean conversation'
   await fromMenu(page, 'Choose who to talk with')
   const phoneBook = page.getByRole('dialog', { name: 'Directory' })
   await expect(phoneBook.getByRole('searchbox', { name: 'Search thinkers' })).toBeFocused()
-  await expect(phoneBook.getByText('39 thinkers available')).toBeVisible()
+  await expect(phoneBook.getByText('36 thinkers available')).toBeVisible()
 
   await page.keyboard.type('zzzz')
   await expect(phoneBook.getByText('No thinkers found matching your search.')).toBeVisible()
@@ -967,6 +967,29 @@ test('parting words can be kept on a small shelf on this device, read again late
   await page.keyboard.press('Escape')
   await expect(shelf).toHaveCount(0)
   await expect(menuButton(page)).toBeFocused()
+})
+
+test('a line kept from someone who has since left The Sage is still there, beside new ones', async ({ page }) => {
+  const old = { id: 'old', text: 'Bend a little, and carry on.', thinkerId: 'bruce-lee', thinkerName: 'Bruce Lee', keptOn: '2026-12-01' }
+  await setUpBrowser(page)
+  await page.addInitScript((line) => {
+    if (!localStorage.getItem('sage_keptLines')) localStorage.setItem('sage_keptLines', JSON.stringify([line]))
+  }, old)
+  await stubChat(page)
+  await stubFarewell(page)
+  await openGame(page)
+
+  await sayGoodbye(page)
+  const parting = page.getByRole('dialog', { name: 'Parting words from Socrates' })
+  await parting.getByRole('button', { name: 'Keep this' }).click()
+  await parting.getByRole('button', { name: 'Meet someone new' }).click()
+  await fromMenu(page, 'Kept lines')
+
+  const shelf = page.getByRole('dialog', { name: 'Kept lines' })
+  await expect(shelf.locator('blockquote')).toHaveText(['Carry your question gently; it is already half an answer.', old.text])
+  await expect(shelf).toContainText('Bruce Lee, kept')
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sage_keptLines') ?? '[]'))
+  expect(saved).toContainEqual(old)
 })
 
 test('when this device will not save, keeping a line still works for the visit and says so kindly', async ({ page }) => {

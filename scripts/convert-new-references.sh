@@ -23,9 +23,6 @@ thinkers=(
   "ruth-bader-ginsburg"
   "cesar-chavez"
   "bob-marley"
-  "stephen-hawking"
-  "bruce-lee"
-  "oscar-wilde"
 )
 
 for thinker in "${thinkers[@]}"; do

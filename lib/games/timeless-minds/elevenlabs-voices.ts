@@ -264,14 +264,6 @@ const VOICE_CONFIGS: Record<string, ElevenLabsVoiceConfig> = {
 
   // ─── Contemporary ────────────────────────────────────────────────
 
-  'stephen-hawking': {
-    voiceId: 'nPczCjzI2devNBz1zQrb', // Brian - deep, high stability for robotic feel
-    voiceName: 'Brian',
-    stability: 0.9,
-    similarityBoost: 0.7,
-    style: 0.0,
-    speed: 0.8,
-  },
   'steve-jobs': {
     voiceId: 'iP95p4xoKVk53GoZ742B', // Chris - casual direct
     voiceName: 'Chris',
@@ -320,14 +312,6 @@ const VOICE_CONFIGS: Record<string, ElevenLabsVoiceConfig> = {
     style: 0.45,
     speed: 1.1,
   },
-  'bruce-lee': {
-    voiceId: 'TX3LPaxmHKxFdv7VOQHJ', // Liam - young energetic
-    voiceName: 'Liam',
-    stability: 0.6,
-    similarityBoost: 0.8,
-    style: 0.25,
-    speed: 1.0,
-  },
   'bob-marley': {
     voiceId: 'bVMeCyTHy58xNoL34h3p', // Jeremy - musical energy
     voiceName: 'Jeremy',
@@ -335,14 +319,6 @@ const VOICE_CONFIGS: Record<string, ElevenLabsVoiceConfig> = {
     similarityBoost: 0.75,
     style: 0.35,
     speed: 0.9,
-  },
-  'oscar-wilde': {
-    voiceId: 'CYw3kZ02Hs0563khs1Fj', // Dave - British witty conversational
-    voiceName: 'Dave',
-    stability: 0.5,
-    similarityBoost: 0.8,
-    style: 0.45,
-    speed: 1.0,
   },
 }
 

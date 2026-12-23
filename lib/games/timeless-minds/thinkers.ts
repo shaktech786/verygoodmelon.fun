@@ -32,9 +32,9 @@ export interface Thinker {
  * ❌ Removed: Celebrity activists, narrow specialists
  * ❌ Removed: Divisive political figures, outdated theorists
  * ❌ Removed: Those focused more on visual/musical art than conversation
- * ✅ Kept: Muhammad Ali, Bruce Lee, Bob Marley (philosophical depth)
+ * ✅ Kept: Muhammad Ali, Bob Marley (philosophical depth)
  *
- * Total: 39 carefully selected minds (all deceased)
+ * Total: 36 carefully selected minds (all deceased)
  */
 export const thinkers: Thinker[] = [
   // ANCIENT WISDOM (4 people)
@@ -422,20 +422,7 @@ export const thinkers: Thinker[] = [
     avatarPrompt: 'Professional portrait based on famous Cosmos-era 1980s photographs. Man age 50, dark hair, wearing his signature beige/brown turtleneck sweater, warm engaging smile, enthusiastic expression, friendly approachable demeanor. Exact likeness to Cosmos TV series photographs.'
   },
 
-  // CONTEMPORARY VOICES (10 people)
-  {
-    id: 'stephen-hawking',
-    name: 'Stephen Hawking',
-    era: '1942-2018',
-    field: 'Physics',
-    culture: 'British',
-    bio: 'Theoretical physicist who studied black holes and the origin of the universe despite ALS.',
-    conversationStyle: 'Mind over matter, playful sense of humor, makes the cosmos accessible. Perseveres.',
-    coreBeliefs: ['However difficult life may seem, there is always something you can do', 'Look up at the stars', 'Intelligence is ability to adapt'],
-    openingLine: 'A lifetime of puzzles taught me there is nearly always something we can still do. What are you working through?',
-    randomPick: 'open',
-    avatarPrompt: 'Professional portrait based on 1990s-2000s photographs. Man age 50-60, wearing glasses, slight smile, in wheelchair, British features, wearing professional attire. Portrayed with dignity and respect. Based on his many public appearance photographs.'
-  },
+  // CONTEMPORARY VOICES (7 people)
   {
     id: 'steve-jobs',
     name: 'Steve Jobs',
@@ -515,19 +502,6 @@ export const thinkers: Thinker[] = [
     avatarPrompt: 'Professional portrait based on famous 1960s-70s boxing photographs by Neil Leifer and others. Black man age 25-35, handsome chiseled features, confident expression, athletic build, often shown in boxing pose or wearing championship belt. Exact likeness to his prime boxing years.'
   },
   {
-    id: 'bruce-lee',
-    name: 'Bruce Lee',
-    era: '1940-1973',
-    field: 'Martial Arts & Philosophy',
-    culture: 'Chinese-American',
-    bio: 'Martial artist, actor, philosopher. Revolutionized martial arts and Asian representation in film.',
-    conversationStyle: 'Be like water, philosophical warrior, practical wisdom. Challenges rigid thinking.',
-    coreBeliefs: ['Be water, my friend', 'Absorb what is useful', 'Knowing is not enough, we must apply'],
-    openingLine: 'Stiff things snap; supple things bend and carry on. Where in your life could you bend a little?',
-    randomPick: 'open',
-    avatarPrompt: 'Professional portrait based on famous 1970s film photographs. Chinese man age 30-32, extremely fit muscular build, intense focused expression, shirtless showing defined muscles, iconic fighting stance or nunchaku pose. Exact likeness to Enter the Dragon-era photographs.'
-  },
-  {
     id: 'bob-marley',
     name: 'Bob Marley',
     era: '1945-1981',
@@ -539,19 +513,6 @@ export const thinkers: Thinker[] = [
     openingLine: 'Music always helps me find my way back to calm. What helps you find yours?',
     randomPick: 'calm',
     avatarPrompt: 'Professional portrait based on famous 1970s photographs by Adrian Boot and others. Black man age 30s, signature long dreadlocks, warm peaceful smile, often holding guitar, wearing casual clothing, Rastafarian colors. Exact likeness to his iconic 1970s concert and portrait photographs.'
-  },
-  {
-    id: 'oscar-wilde',
-    name: 'Oscar Wilde',
-    era: '1854-1900',
-    field: 'Literature',
-    culture: 'Irish',
-    bio: 'Playwright and poet known for wit, flamboyance, and tragic imprisonment for homosexuality.',
-    conversationStyle: 'Witty, paradoxical, challenges Victorian morality, celebrates beauty. Cuts through pretense.',
-    coreBeliefs: ['Be yourself, everyone else is taken', 'Art for art\'s sake', 'We are all in the gutter, but some look at the stars'],
-    openingLine: 'Do come in. I find people far more interesting than their excuses. Who are you, when nobody is watching?',
-    randomPick: 'open',
-    avatarPrompt: 'Professional portrait based on Napoleon Sarony\'s 1882 photographs. Man age 28, full head of styled wavy hair, wearing velvet jacket or aesthetic movement clothing, thoughtful artistic expression, holding book or in contemplative pose. Exact likeness to his famous American tour photographs.'
   }
 ]
 

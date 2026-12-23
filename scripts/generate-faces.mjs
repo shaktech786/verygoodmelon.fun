@@ -48,14 +48,6 @@ const FACES_TO_GENERATE = [
     prompt: 'A photorealistic portrait photograph of a young European man resembling classical depictions of Wolfgang Amadeus Mozart. Youthful face in his 30s, powdered light gray hair styled in 18th century fashion, bright intelligent eyes, refined delicate features, slightly rounded face, fair complexion. Wearing a high-collared coat visible at neckline. Eyes open with a lively confident expression. Direct front-facing headshot composition. Soft studio lighting against a plain dark background. Ultra-realistic skin texture. Professional portrait photography style.',
   },
   {
-    id: 'oscar-wilde',
-    prompt: 'A photorealistic portrait photograph of a man resembling the Irish writer Oscar Wilde. Tall broad-shouldered build, long wavy dark brown hair parted in center falling past ears, clean-shaven with full lips, heavy-lidded languid eyes, strong jawline, pale fair skin. Wearing a dark Victorian suit with white cravat visible at neckline. Eyes open with a witty knowing expression. Direct front-facing headshot composition. Soft studio lighting against a plain dark background. Ultra-realistic skin texture. Professional portrait photography style.',
-  },
-  {
-    id: 'bruce-lee',
-    prompt: 'A photorealistic portrait photograph of a fit young Chinese-American man resembling the martial artist Bruce Lee. Athletic face, sharp defined jawline, intense focused dark brown eyes, thick dark eyebrows, short dark hair neatly combed, muscular neck, light tan East Asian complexion. Clean-shaven. Eyes open with a calm intense expression. Direct front-facing headshot composition. Soft studio lighting against a plain dark background. Ultra-realistic skin texture. Professional portrait photography style.',
-  },
-  {
     id: 'james-baldwin',
     prompt: 'A photorealistic portrait photograph of a middle-aged African-American man resembling the writer James Baldwin. Expressive large eyes, high cheekbones, short cropped dark hair, clean-shaven, warm dark brown skin, prominent forehead, thoughtful intense expression. Wearing a simple dark shirt collar visible at neckline. Eyes open looking directly at camera. Direct front-facing headshot composition. Soft studio lighting against a plain dark background. Ultra-realistic skin texture. Professional portrait photography style.',
   },

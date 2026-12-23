@@ -5,7 +5,7 @@ const thinkers = [
   'buddha', 'leonardo-da-vinci', 'harriet-tubman', 'frederick-douglass',
   'virginia-woolf', 'eleanor-roosevelt', 'malcolm-x', 'rosa-parks',
   'mother-teresa', 'maya-angelou', 'anne-frank', 'ruth-bader-ginsburg',
-  'cesar-chavez', 'bob-marley', 'stephen-hawking', 'oscar-wilde'
+  'cesar-chavez', 'bob-marley'
 ];
 
 const avatarsDir = path.join(__dirname, '../public/games/timeless-minds/avatars');

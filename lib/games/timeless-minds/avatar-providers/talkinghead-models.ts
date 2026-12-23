@@ -88,16 +88,13 @@ const THINKER_MODEL_MAP: Record<string, string> = {
   'james-baldwin': 'male-adult',
   'frida-kahlo': 'female-adult',
   'carl-sagan': 'male-adult',
-  'stephen-hawking': 'male-adult',
   'steve-jobs': 'male-adult',
   'anne-frank': 'female-adult',
   'ruth-bader-ginsburg': 'female-adult',
   'cesar-chavez': 'male-adult',
   'helen-keller': 'female-adult',
   'muhammad-ali': 'male-adult',
-  'bruce-lee': 'male-adult',
   'bob-marley': 'male-adult',
-  'oscar-wilde': 'male-adult',
 }
 
 const DEFAULT_MODEL = 'male-adult'

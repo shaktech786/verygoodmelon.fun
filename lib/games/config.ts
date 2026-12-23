@@ -39,7 +39,7 @@ export const ALL_GAMES: readonly GameConfig[] = [
     id: 'timeless-minds',
     slug: 'ancient-voices', // Enigmatic: wisdom from the past
     title: 'The Sage',
-    description: 'Talk with 39 great minds from history',
+    description: 'Talk with 36 great minds from history',
     hook: 'Ask life questions to history\'s greatest thinkers',
     cardImage: '/games/timeless-minds/card.svg',
     category: 'Reflect',
