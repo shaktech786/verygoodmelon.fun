@@ -334,3 +334,37 @@
   padding-top: var(--s-5);
   border-top: 2px solid var(--rule);
 }
+
+/* A phone with little height: the same clipping with less air, so Read on is there without scrolling */
+@media (max-width: 639px) and (max-height: 700px), (max-height: 500px) {
+  .intro {
+    margin-bottom: var(--s-3);
+  }
+
+  .clipping {
+    padding: var(--s-4);
+  }
+
+  .slots {
+    margin-top: 0;
+  }
+
+  .story,
+  .actions {
+    margin-top: var(--s-3);
+  }
+}
+
+@media (max-height: 500px) {
+  .intro {
+    margin-bottom: var(--s-2);
+  }
+
+  .clipping {
+    padding-block: var(--s-3);
+  }
+
+  .slotsNote {
+    display: none;
+  }
+}

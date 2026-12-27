@@ -72,15 +72,6 @@ function ChoiceFace({ selected, children }: { selected: boolean; children: React
   )
 }
 
-/** Keeps a text box in view when a phone keyboard slides up over it. */
-function keepInView(element: HTMLElement, smooth: boolean) {
-  const viewport = window.visualViewport
-  if (!viewport) return
-  const onResize = () => element.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' })
-  viewport.addEventListener('resize', onResize)
-  element.addEventListener('blur', () => viewport.removeEventListener('resize', onResize), { once: true })
-}
-
 function charactersLeft(value: string, max: number): ReactNode {
   const left = max - value.length
   if (left > NEAR_LIMIT) return null
@@ -360,7 +351,6 @@ function HardTalkGame({ opening, booting }: { opening: Opening; booting: boolean
                 maxLength={WHO_MAX}
                 value={session.who}
                 onChange={(e) => update((s) => ({ ...s, who: e.target.value.slice(0, WHO_MAX) }))}
-                onFocus={(e) => keepInView(e.currentTarget, !reducedMotion)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
                     e.preventDefault()
@@ -426,7 +416,6 @@ function HardTalkGame({ opening, booting }: { opening: Opening; booting: boolean
                 value={session.understand}
                 aria-describedby="hard-talk-sub hard-talk-example"
                 onChange={(e) => update((s) => ({ ...s, understand: e.target.value.slice(0, TEXT_MAX) }))}
-                onFocus={(e) => keepInView(e.currentTarget, !reducedMotion)}
                 note={charactersLeft(session.understand, TEXT_MAX)}
               />
             </>
@@ -504,7 +493,6 @@ function HardTalkGame({ opening, booting }: { opening: Opening; booting: boolean
                   maxLength={TEXT_MAX}
                   value={session.ownOpening}
                   onChange={(e) => update((s) => ({ ...s, ownOpening: e.target.value.slice(0, TEXT_MAX) }))}
-                  onFocus={(e) => keepInView(e.currentTarget, !reducedMotion)}
                   note={charactersLeft(session.ownOpening, TEXT_MAX)}
                 />
               )}

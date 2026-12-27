@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent, type RefObject } from 'react'
+import { useId, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent, type RefObject } from 'react'
 import { OwnSupportMark } from '@/components/games/OwnSupport'
 import { CareBlock } from '@/components/seedpress/CareBlock'
 import { Go } from '@/components/seedpress/Go'
@@ -14,8 +14,6 @@ import { CommunityWordCloud } from '@/components/games/CommunityWordCloud'
 import { clearDraft, readDraft, saveDraft } from '@/lib/games/community-words/draft'
 import { MAX_SUBMISSION_LENGTH } from '@/lib/games/community-words/moderation'
 import type { CloudState } from '@/lib/games/community-words/useCommunityWords'
-
-const KEYBOARD_SETTLE_MS = 350
 
 /**
  * For a heading or line that only code moves focus to, so screen readers follow
@@ -41,8 +39,7 @@ interface WritingFormProps {
 
 /**
  * The writing slip, a question to start from that changes only when asked, and the
- * button to send. On phones the on-screen keyboard covers the lower half of the
- * page, so once it opens the send button is brought back into view.
+ * button to send.
  */
 export function WritingForm({ prompts, label, placeholder, submitLabel, onSubmit, textareaRef, draftKey }: WritingFormProps) {
   // Read after hydration, so the server's empty box and the browser's saved draft never disagree
@@ -50,7 +47,6 @@ export function WritingForm({ prompts, label, placeholder, submitLabel, onSubmit
   const [typed, setTyped] = useState<string | null>(null)
   const input = typed ?? savedDraft
   const [promptIndex, setPromptIndex] = useState(0)
-  const endOfForm = useRef<HTMLDivElement>(null)
 
   const canSend = input.trim().length > 0 && input.length <= MAX_SUBMISSION_LENGTH
 
@@ -64,14 +60,6 @@ export function WritingForm({ prompts, label, placeholder, submitLabel, onSubmit
   const write = (text: string) => {
     setTyped(text)
     saveDraft(draftKey, text)
-  }
-
-  const keepSendInView = () => {
-    const viewport = window.visualViewport
-    if (!viewport) return
-    const reveal = () => endOfForm.current?.scrollIntoView({ block: 'nearest' })
-    viewport.addEventListener('resize', reveal, { once: true })
-    setTimeout(() => viewport.removeEventListener('resize', reveal), KEYBOARD_SETTLE_MS * 3)
   }
 
   return (
@@ -88,7 +76,6 @@ export function WritingForm({ prompts, label, placeholder, submitLabel, onSubmit
         ref={textareaRef}
         value={input}
         onChange={(e) => write(e.target.value)}
-        onFocus={keepSendInView}
         onKeyDown={(e) => {
           if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') send(e)
         }}
@@ -103,7 +90,7 @@ export function WritingForm({ prompts, label, placeholder, submitLabel, onSubmit
         }
       />
 
-      <StickyTray ref={endOfForm}>
+      <StickyTray>
         <Go type="submit" unavailable={canSend ? undefined : 'Write a few words first.'}>
           {submitLabel}
         </Go>

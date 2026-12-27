@@ -36,6 +36,7 @@ import { QuietButton } from '@/components/seedpress/QuietButton'
 import { InlineConfirm } from '@/components/seedpress/InlineConfirm'
 import { Note } from '@/components/seedpress/Note'
 import { WritingSlip } from '@/components/seedpress/WritingSlip'
+import { useRoomToType } from '@/lib/hooks/useRoomToType'
 import { cn } from '@/lib/utils/cn'
 import styles from './HopeDaily.module.css'
 
@@ -116,6 +117,8 @@ export default function HopeDaily({ opening }: HopeDailyProps) {
   const commentaryRequestRef = useRef(0)
   const endingHeadingRef = useRef<HTMLHeadingElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
+  const guessRowRef = useRef<HTMLDivElement>(null)
+  useRoomToType(guessRowRef)
   const finishedThisVisitRef = useRef(false)
 
   useEffect(() => {
@@ -466,7 +469,7 @@ export default function HopeDaily({ opening }: HopeDailyProps) {
       {isPlaying && (
         <>
           <form onSubmit={submitGuess} noValidate className={cn(booting && styles.held)}>
-            <div className={styles.guessRow}>
+            <div ref={guessRowRef} className={styles.guessRow}>
               <WritingSlip
                 ref={inputRef}
                 line

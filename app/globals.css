@@ -187,7 +187,15 @@ html {
    clear of a button row pinned to the bottom edge. A phone on its side has no height to give away. */
 @media (min-width: 640px) and (min-height: 501px) {
   html {
-    scroll-padding-bottom: 6rem;
+    scroll-padding-bottom: max(6rem, var(--tray-room, 0px));
+  }
+}
+
+/* On an upright phone the same room is kept, but only while a row is resting there. With the keyboard open there is
+   none to give, and the row itself makes room (lib/hooks/useRoomToType). */
+@media (max-width: 639px) and (min-height: 501px) {
+  html:has(.sp-tray.is-pinned) {
+    scroll-padding-bottom: var(--tray-room, 6rem);
   }
 }
 

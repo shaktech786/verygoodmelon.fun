@@ -10,8 +10,6 @@ const NOTHING = 'nothing to use on the first screen'
  * A fault is written "screen: rule". Known faults name the story that fixes them, and a fixed one has to leave the list.
  */
 const KNOWN_FAULTS: Record<string, Record<string, string>> = {
-  '/games/the-silver-lining': { [`small phone: ${NOTHING}`]: 'VGM-25', [`phone on its side: ${NOTHING}`]: 'VGM-25' },
-  '/games/first-breath': { [`phone on its side: ${NOTHING}`]: 'VGM-25' },
   '/games/idea-lab': { [`phone on its side: ${NOTHING}`]: 'VGM-26' },
 }
 
