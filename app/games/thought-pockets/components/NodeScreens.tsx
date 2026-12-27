@@ -60,7 +60,7 @@ export function RelicTile({ relicId, children }: { relicId: RelicId; children?: 
   const relic = getRelicDef(relicId)
   return (
     <div className="flex w-full max-w-xs flex-col gap-1 rounded-stamp border-2 border-[var(--tp-logic)] bg-[var(--tp-paper)] p-3 text-[var(--tp-paper-ink)] tp-edge">
-      <p className="text-[0.7rem] font-semibold text-[var(--tp-paper-muted)]">{relic.ruleBending ? 'Relic · bends a rule' : 'Relic'}</p>
+      <p className="text-[0.75rem] font-semibold text-[var(--tp-paper-muted)]">{relic.ruleBending ? 'Relic · bends a rule' : 'Relic'}</p>
       <p className="font-body text-small font-semibold">{relic.name}</p>
       <p className="text-meta leading-snug">{relic.text}</p>
       <p className="text-meta text-[var(--tp-paper-muted)]">{relic.flavor}</p>

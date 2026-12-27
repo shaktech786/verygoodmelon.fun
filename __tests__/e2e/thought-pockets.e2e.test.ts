@@ -14,6 +14,7 @@ import { BattleState, CardInstance, MapNode, Mode, RunState, School } from '@/ty
 import { playRun, planning } from '../lib/thought-pockets/bots'
 import { expectOneGo } from './helpers/design'
 import { waitForHydrationOnEveryLoad } from './helpers/hydration'
+import { REAL_SCREENS } from './helpers/routes'
 
 waitForHydrationOnEveryLoad()
 
@@ -84,6 +85,36 @@ function standingBefore(run: RunState, type: MapNode['type']): { run: RunState; 
   const node = run.map.find((n) => n.type === type) as MapNode
   const before = run.map.find((n) => n.next.includes(node.id)) as MapNode
   return { run: { ...run, position: before.id, visited: [before.id] }, node }
+}
+
+/** Every piece of visible text on the game's screen set smaller than 12 px. */
+async function smallText(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const found: string[] = []
+    const root = document.querySelector('.tp-root') as HTMLElement
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+    while (walker.nextNode()) {
+      const words = walker.currentNode.textContent?.trim()
+      const el = walker.currentNode.parentElement as HTMLElement
+      if (!words || el.closest('style, .sr-only') || !el.checkVisibility()) continue
+      const size = parseFloat(getComputedStyle(el).fontSize)
+      if (size < 12) found.push(`${size.toFixed(1)} px: ${words.slice(0, 40)}`)
+    }
+    return found
+  })
+}
+
+/** Labels on the map that are drawn over one another. */
+async function overlappingLabels(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const labels = [...document.querySelectorAll<HTMLElement>('section[aria-label="Map"] li > span')].map((el) => ({ words: el.textContent, node: el.parentElement, box: el.getBoundingClientRect() }))
+    return labels.flatMap((a, i) =>
+      labels
+        .slice(i + 1)
+        .filter((b) => b.node !== a.node && a.box.left < b.box.right - 1 && b.box.left < a.box.right - 1 && a.box.top < b.box.bottom - 1 && b.box.top < a.box.bottom - 1)
+        .map((b) => `${a.words} over ${b.words}`),
+    )
+  })
 }
 
 const hand = (page: Page) => page.getByTestId('hand').locator(':scope > button')
@@ -1200,6 +1231,82 @@ test.describe('The Philosopher', () => {
     expect(await page.getByTestId('argument').evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0)
   })
 
+  for (const size of REAL_SCREENS.filter((screen) => screen.width < 640)) {
+    test.describe(`on a real ${size.name}`, () => {
+      test.use({ viewport: { width: size.width, height: size.height }, hasTouch: true, isMobile: true })
+
+      test('no text is under 12 px from the first map to the end card', async ({ page }) => {
+        const long = newRun('empiricist', 701)
+        const bossRun = standingBefore(newRun('empiricist', 701, 'gentle', [], undefined, 'short'), 'boss').run
+        const enter = (type: MapNode['type']) => {
+          const { run, node } = standingBefore(long, type)
+          return chooseNode({ ...run, gold: 300 }, node.id)
+        }
+        const last = { source: 'boss' as const, gold: 0, cardChoices: [], cardTaken: true, relicChoices: [], relicTaken: true, finalRound: null }
+        const boss = long.map.find((n) => n.type === 'boss') as MapNode
+        const played = inFirstBattle(182, (b) => ({ ...b, turn: 2, hand: cards(['observation', 'therefore', 'observation', 'statistic', 'smoking_gun']), focus: 3 }))
+        const screens: [string, RunState][] = [
+          ['screen-map', long],
+          ['boss-choice', bossRun],
+          ['screen-battle', played],
+          ['screen-shop', enter('shop')],
+          ['screen-rest', enter('rest')],
+          ['screen-event', enter('event')],
+          ['screen-reward', { ...inFirstBattle(182), screen: 'reward', battle: null, reward: { ...last, source: 'battle' as const, gold: 12, cardChoices: ['burden_of_proof', 'statistic', 'smoking_gun'], cardTaken: false } }],
+        ]
+        await fresh(page, 701, true)
+        for (const [name, run] of screens) {
+          await load(page, run)
+          await expect(page.getByTestId(name)).toBeVisible()
+          expect.soft(await smallText(page), `${name}: small text`).toEqual([])
+          expect.soft(await overlappingLabels(page), `${name}: labels over one another`).toEqual([])
+          expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), `${name}: no sideways scroll`).toBeLessThanOrEqual(size.width)
+          for (const id of ['open-deck', 'open-menu']) expect.soft((await page.getByTestId(id).boundingBox())?.height, `${name}: ${id} is one line`).toBeLessThan(50)
+          if (name === 'screen-battle') {
+            for (let i = 0; i < 2; i++) await hand(page).first().click()
+            expect.soft(await smallText(page), 'an argument being made').toEqual([])
+            await page.getByTestId('end-turn').click()
+            await expect(page.getByTestId('last-round')).toBeVisible()
+            expect.soft(await smallText(page), 'the round replaying').toEqual([])
+          }
+        }
+
+        // A finished walk cannot be resumed, so the end cards are reached by finishing one
+        await load(page, { ...long, floor: 3, position: boss.id, beaten: [TUTORIAL_ENEMY], screen: 'reward', reward: last })
+        await page.getByTestId('continue').click()
+        await expect(page.getByTestId('screen-victory')).toBeVisible()
+        expect.soft(await smallText(page), 'victory').toEqual([])
+        const losing = inFirstBattle(182, (b) => ({ ...b, hand: [], focus: 0, player: { ...b.player, resolve: 1, guard: 0 } }))
+        await load(page, { ...losing, resolve: 1 })
+        await page.getByTestId('end-turn').click()
+        await expect(page.getByTestId('screen-defeat')).toBeVisible({ timeout: 15000 })
+        expect.soft(await smallText(page), 'defeat').toEqual([])
+      })
+
+      test('in a fight the foe’s intent, the whole hand and End turn are on screen together', async ({ page }) => {
+        const short = newRun('empiricist', 701, 'gentle', [], undefined, 'short')
+        const { run: ready, node } = standingBefore(short, 'boss')
+        const fights: [string, RunState][] = [
+          ['a first fight', inFirstBattle(173, (b) => ({ ...b, turn: 2, enemy: { ...b.enemy, moveIndex: 1 }, lastRound: null }))],
+          ['a problem', chooseNode(ready, node.id, bossOptions(ready)[0])],
+        ]
+        await fresh(page, 701, true)
+        for (const [name, run] of fights) {
+          await load(page, run)
+          await expect(page.getByTestId('hand')).toBeVisible()
+          await expect.soft(page.getByTestId('intent-compact'), `${name}: intent`).toBeInViewport({ ratio: 1 })
+          for (const card of await hand(page).all()) await expect.soft(card, `${name}: hand`).toBeInViewport({ ratio: 1 })
+          await expect.soft(page.getByTestId('end-turn'), `${name}: End turn`).toBeInViewport({ ratio: 1 })
+          const dock = (await page.getByTestId('hand-dock').boundingBox())!
+          for (const id of ['portrait', 'enemy-name']) {
+            const foe = (await page.getByTestId(id).boundingBox())!
+            expect.soft(foe.y >= 0 && foe.y + foe.height <= dock.y, `${name}: the ${id} is on screen above the hand`).toBe(true)
+          }
+        }
+      })
+    })
+  }
+
   test('on a phone the first-fight hint, the whole hand and End turn are in view together, with room to spare', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     const run = inFirstBattle(173, (b) => ({ ...b, turn: 2, enemy: { ...b.enemy, moveIndex: 1 }, lastRound: null }))
@@ -1215,7 +1322,9 @@ test.describe('The Philosopher', () => {
     const dock = (await page.getByTestId('hand-dock').boundingBox())?.height ?? 0
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollPaddingBottom)).toBe(`${Math.round(dock)}px`)
     const top = await page.evaluate(() => window.scrollY)
-    await hand(page).filter({ hasText: 'Evidence' }).first().click()
+    // Pressed by position: Playwright’s own click scrolls to a pinned element first in WebKit
+    const card = (await hand(page).filter({ hasText: 'Evidence' }).first().boundingBox())!
+    await page.mouse.click(card.x + card.width / 2, card.y + card.height / 2)
     await expect(page.getByTestId('equation')).toBeVisible()
     expect(await page.evaluate(() => window.scrollY), 'playing a pinned card does not scroll the page').toBe(top)
   })

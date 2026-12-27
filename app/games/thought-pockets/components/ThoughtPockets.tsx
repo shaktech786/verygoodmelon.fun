@@ -11,7 +11,7 @@ import { useRunStore } from '@/lib/games/thought-pockets/store/runStore'
 import { COMPOSURE_GUARD } from '@/lib/games/thought-pockets/engine/battle'
 import { PROBLEM_RULE, slowGroundText } from '@/lib/games/thought-pockets/data/enemies'
 import { TIRING } from '@/lib/games/thought-pockets/data/pace'
-import { BattleScreen, PlayerResolve, PlayerShown, PlayerShownContext } from './BattleScreen'
+import { PHONE_QUERY, BattleScreen, PlayerResolve, PlayerShown, PlayerShownContext } from './BattleScreen'
 import { MapScreen, FLOOR_NAMES, WALK_STRETCH } from './MapScreen'
 import { EventScreen, RestScreen, RewardScreen, ShopScreen, quietButton } from './NodeScreens'
 import { EndScreen, MenuScreen, paceName, runInProgress } from './MenuScreens'
@@ -222,7 +222,7 @@ function DeckList({ run }: { run: RunState }) {
 function StatusBar({ run, shown, onMenu, onDeck, onHelp }: { run: RunState; shown: PlayerShown | null; onMenu: () => void; onDeck: () => void; onHelp: () => void }) {
   const live = run.battle?.player.resolve ?? run.resolve
   const fight = run.battle && shown
-  const small = `${quietButton} px-2.5 py-1 text-meta sm:px-3`
+  const small = `${quietButton} whitespace-nowrap max-sm:px-2.5! max-sm:text-meta!`
   return (
     <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-meta text-[var(--tp-text)] sm:mb-3 sm:gap-x-4">
       <p className="font-body">
@@ -293,6 +293,8 @@ export function ThoughtPockets() {
     if (!screen) return
     // The site header is sticky, so a new screen starts from the top rather than wherever the last one was scrolled.
     window.scrollTo({ top: 0 })
+    // On a phone the pinned hand takes most of the screen, so a fight starts at the opponent or the hand would cover it
+    if (viewKey.startsWith('battle-') && window.matchMedia(PHONE_QUERY).matches) screen.scrollIntoView({ block: 'start', behavior: 'instant' })
     const start = screen.querySelector<HTMLElement>('[data-focus-start]') ?? screen.querySelector<HTMLElement>('h2')
     if (start && !start.hasAttribute('tabindex')) start.setAttribute('tabindex', '-1')
     ;(start ?? screen).focus({ preventScroll: true })

@@ -53,7 +53,7 @@ const BURST = [
 ]
 const DOCK_VAR = '--tp-dock'
 /** Below Tailwind's sm breakpoint, where the hand and End turn are pinned to the bottom of the screen. */
-const PHONE_QUERY = '(max-width: 639.98px)'
+export const PHONE_QUERY = '(max-width: 639.98px)'
 /** How many turns ahead the screen says a long fight is about to tire the bias. */
 const TIRING_NOTICE = 2
 
@@ -470,7 +470,7 @@ function ThreatPanel({ battle: live, view, known, show, lastOfWalk }: { battle: 
             ))}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-[0.68rem] text-[var(--tp-muted)]">
+          <p className="text-[0.75rem] text-[var(--tp-muted)]">
             {TIER_LABELS[def.tier]}
             {battle.enemy.phase === 2 && def.phase2 && ' · changed'}
           </p>
@@ -538,7 +538,7 @@ function ThreatPanel({ battle: live, view, known, show, lastOfWalk }: { battle: 
         className="flex flex-wrap items-baseline gap-x-2 rounded-stamp border border-[var(--tp-line)] bg-[var(--tp-ink)] px-2.5 py-1.5 sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:block sm:p-3"
         data-testid="intent"
       >
-        <p className="text-[0.68rem] text-[var(--tp-muted)]">Next, it will</p>
+        <p className="text-[0.75rem] text-[var(--tp-muted)]">Next, it will</p>
         <p className="font-body text-small font-semibold text-[var(--tp-text)] sm:text-body" data-testid="intent-move">
           {intentText(move, view.intent).join(' · ')}
         </p>
@@ -612,7 +612,7 @@ function ArgumentPanel({ battle, preview, show, reduced }: { battle: BattleState
                   {i + 1}. {step.name}
                 </span>{' '}
                 {stepValue(step)}
-                {step.notes.length > 0 && <span className="block text-[0.68rem] text-[var(--tp-paper-muted)]">{step.notes.join(' · ')}</span>}
+                {step.notes.length > 0 && <span className="block text-[0.75rem] text-[var(--tp-paper-muted)]">{step.notes.join(' · ')}</span>}
               </li>
             ))}
             {empty && <li className="py-0.5 text-meta text-[var(--tp-muted)]">Play cards to build it. It lands when you end your turn.</li>}
@@ -950,7 +950,7 @@ export function BattleScreen({ run }: { run: RunState }) {
           </div>
         </section>
 
-        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 bg-[var(--tp-ink)] pb-2 pr-16 sm:sticky sm:bottom-0 sm:z-10 sm:rounded-sheet sm:border sm:border-[var(--tp-line)] sm:py-3 sm:pl-4 sm:pr-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 bg-[var(--tp-ink)] pb-2 sm:sticky sm:bottom-0 sm:z-10 sm:rounded-sheet sm:border sm:border-[var(--tp-line)] sm:py-3 sm:pl-4 sm:pr-4">
           {replaying && (
             <p className="w-full text-meta text-[var(--tp-text)] sm:hidden" data-testid="dock-resolve">
               <PlayerResolve resolve={playerResolve} max={battle.player.maxResolve} hit={playerHit} roundKey={roundKey} />
@@ -995,12 +995,14 @@ export function BattleScreen({ run }: { run: RunState }) {
                 act((r) => battleAction(r, endTurn))
               }}
               aria-label={`End turn: ${action}.${danger ? ` ${danger.line}` : ''}`}
-              className={danger?.certain ? 'sp-stamp tp-danger' : 'sp-go'}
+              className={`${danger?.certain ? 'sp-stamp tp-danger' : 'sp-go'} max-sm:flex-col! max-sm:justify-center max-sm:gap-0! max-sm:leading-tight`}
               data-go={danger?.certain ? undefined : ''}
               data-testid="end-turn"
               data-danger={danger ? (danger.certain ? 'certain' : 'risk') : undefined}
             >
-              End turn <span className="hidden text-meta sm:inline">(E)</span>
+              <span className="whitespace-nowrap">
+                End turn <span className="hidden text-meta sm:inline">(E)</span>
+              </span>
               <span className="block text-meta font-normal">
                 {action}
                 {danger && <strong className="font-semibold"> · {danger.short}</strong>}

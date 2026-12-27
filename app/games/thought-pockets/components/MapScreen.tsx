@@ -149,7 +149,7 @@ export function MapScreen({ run }: { run: RunState }) {
               const state = available ? 'you can go here' : here ? 'you are here' : past ? 'visited' : where === 'ahead' ? 'further along your path' : where === 'behind' ? 'behind you' : where === 'skipped' ? 'not taken' : 'not on your path'
               const portrait = (isFight(node) || (node.type === 'boss' && (here || past))) && node.enemyId
               return (
-                <li key={node.id} className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center" style={{ left: `${(100 * x) / WIDTH}%`, top: y }}>
+                <li key={node.id} className="absolute flex -translate-x-1/2 -translate-y-[1.375rem] flex-col items-center sm:-translate-y-6" style={{ left: `${(100 * x) / WIDTH}%`, top: y }}>
                   <button
                     type="button"
                     disabled={!available}
@@ -178,12 +178,12 @@ export function MapScreen({ run }: { run: RunState }) {
                       <NodeGlyph type={node.type} className="h-6 w-6" />
                     )}
                   </button>
-                  <span className={`mt-0.5 whitespace-nowrap text-[0.7rem] sm:text-meta ${available ? 'font-semibold text-[var(--tp-text)]' : 'text-[var(--tp-muted)]'}`} aria-hidden="true">
+                  <span className={`mt-0.5 whitespace-nowrap bg-[var(--tp-ink-2)] px-0.5 text-[0.75rem] leading-tight sm:text-meta ${available ? 'font-semibold text-[var(--tp-text)]' : 'text-[var(--tp-muted)]'}`} aria-hidden="true">
                     {node.type === 'boss' ? 'Boss: one of two' : NODE_LABELS[node.type]}
                   </span>
                   {isFight(node) && node.enemyId && (
-                    <span className="max-w-[6.5rem] text-center text-[0.65rem] leading-tight text-[var(--tp-text)] sm:text-[0.7rem]" aria-hidden="true" data-testid="node-bias">
-                      {getEnemyDef(node.enemyId).name}
+                    <span className="max-w-[6rem] text-center text-[0.75rem] leading-[1.15] text-[var(--tp-text)] sm:max-w-[8rem]" aria-hidden="true" data-testid="node-bias">
+                      <span className="box-decoration-clone bg-[var(--tp-ink-2)] px-0.5">{getEnemyDef(node.enemyId).name}</span>
                     </span>
                   )}
                 </li>

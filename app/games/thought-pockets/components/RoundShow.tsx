@@ -231,7 +231,7 @@ export function RoundShow({ report, show, reduced, aftermath, title, noArgument 
       onClick={show.done ? undefined : show.skip}
     >
       <div className="flex min-h-6 items-baseline justify-between gap-2">
-        <p className="text-[0.68rem] text-[var(--tp-muted)]">{title}</p>
+        <p className="text-[0.75rem] text-[var(--tp-muted)]">{title}</p>
         {!show.done && (
           <button
             type="button"

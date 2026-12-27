@@ -106,14 +106,14 @@ export function CardFace({ card, freeNote, hotkey, disabled, size = 'full', labe
       style={{ borderColor: color }}
     >
       <span
-        className="flex items-center gap-1 px-1.5 py-1 text-[0.68rem] font-semibold sm:gap-1.5 sm:px-2"
+        className={`flex items-center py-1 text-[0.75rem] font-semibold sm:gap-1.5 sm:px-2 ${hand ? 'gap-0.5 px-1' : 'gap-1 px-1.5'}`}
         style={{ backgroundColor: `color-mix(in srgb, ${color} 28%, var(--tp-paper))` }}
       >
         <TypeGlyph type={card.type} className="h-4 w-4 shrink-0" />
         <span className="flex-1">{TYPE_LABELS[card.type]}</span>
         {!unplayable && (
           <span
-            className="flex h-6 min-w-6 items-center justify-center rounded-stamp border-2 px-1 text-meta font-bold"
+            className={`flex items-center justify-center rounded-stamp border-2 text-meta font-bold sm:h-6 sm:min-w-6 sm:px-1 ${hand ? 'h-5 min-w-5' : 'h-6 min-w-6 px-1'}`}
             style={{ borderColor: color }}
             aria-hidden="true"
           >
@@ -125,13 +125,13 @@ export function CardFace({ card, freeNote, hotkey, disabled, size = 'full', labe
         {card.name}
       </span>
       {!hand && (school || card.rarity === 'rare') && (
-        <span className="px-1.5 text-[0.66rem] font-semibold text-[var(--tp-paper-muted)] sm:px-2" aria-hidden="true" data-testid="card-school">
+        <span className="px-1.5 text-[0.75rem] font-semibold text-[var(--tp-paper-muted)] sm:px-2" aria-hidden="true" data-testid="card-school">
           {[school, card.rarity === 'rare' ? 'Rare' : null].filter(Boolean).join(' · ')}
         </span>
       )}
       {fits && (
         <span
-          className="mx-1.5 mt-1 self-start rounded-stamp border border-[var(--tp-good)] px-1 text-[0.66rem] font-semibold leading-tight text-[var(--tp-good)] sm:mx-2"
+          className="mx-1.5 mt-1 self-start rounded-stamp border border-[var(--tp-good)] px-1 text-[0.75rem] font-semibold leading-tight text-[var(--tp-good)] sm:mx-2"
           aria-hidden="true"
           data-testid="card-fits"
         >
@@ -139,25 +139,25 @@ export function CardFace({ card, freeNote, hotkey, disabled, size = 'full', labe
         </span>
       )}
       {freeNote && (
-        <span className="mx-1.5 mt-1 self-start rounded-stamp bg-[var(--tp-mark)] px-1 text-[0.66rem] font-semibold text-[var(--tp-on-mark)] sm:mx-2" aria-hidden="true">
+        <span className="mx-1.5 mt-1 self-start rounded-stamp bg-[var(--tp-mark)] px-1 text-[0.75rem] font-semibold text-[var(--tp-on-mark)] sm:mx-2" aria-hidden="true">
           {freeNote}
         </span>
       )}
       {hand && (
-        <span className="flex-1 px-1.5 pb-1 pt-0.5 text-[0.74rem] font-semibold leading-snug sm:hidden" aria-hidden="true">
+        <span className="flex-1 px-1.5 pb-1 pt-0.5 text-[0.75rem] font-semibold leading-snug sm:hidden" aria-hidden="true">
           {summary.join(' · ')}
         </span>
       )}
-      <span className={`flex-1 space-y-0.5 px-1.5 pt-1 text-[0.74rem] leading-snug sm:px-2 sm:text-[0.78rem] ${hand ? 'hidden sm:block' : ''}`}>
+      <span className={`flex-1 space-y-0.5 px-1.5 pt-1 text-[0.75rem] leading-snug sm:px-2 sm:text-[0.78rem] ${hand ? 'hidden sm:block' : ''}`}>
         {lines.map((line) => (
           <span key={line} className="block">
             {emphasise(line)}
           </span>
         ))}
       </span>
-      {size !== 'compact' && <span className="hidden px-2 pb-1 pt-1 text-[0.68rem] leading-snug text-[var(--tp-paper-muted)] sm:block">{card.flavor}</span>}
+      {size !== 'compact' && <span className="hidden px-2 pb-1 pt-1 text-[0.75rem] leading-snug text-[var(--tp-paper-muted)] sm:block">{card.flavor}</span>}
       {hotkey !== undefined && (
-        <span className="absolute bottom-1 right-1.5 hidden text-[0.68rem] font-semibold text-[var(--tp-paper-muted)] sm:block" aria-hidden="true">
+        <span className="absolute bottom-1 right-1.5 hidden text-[0.75rem] font-semibold text-[var(--tp-paper-muted)] sm:block" aria-hidden="true">
           {hotkey}
         </span>
       )}
