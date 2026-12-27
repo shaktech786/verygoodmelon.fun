@@ -142,7 +142,9 @@ for (const route of ALL_ROUTES) {
 
     for (const screen of REAL_SCREENS) {
       await page.setViewportSize({ width: screen.width, height: screen.height })
-      await page.goto(route)
+      // A game may lay itself out as it opens, so it opens afresh at each size. A content page only has to be resized,
+      // and /privacy finishes loading only once its live numbers have given up on a database that CI does not have.
+      if (isGame || screen === REAL_SCREENS[0]) await page.goto(route)
       if (isGame) await expect(page.locator('.sp-stage').locator('button, canvas, input, textarea').first()).toBeVisible()
       await settled(page)
 
