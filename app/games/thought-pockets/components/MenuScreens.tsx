@@ -247,19 +247,19 @@ export function MenuScreen({ run, onResume, onHelp }: { run: RunState | null; on
 
   if (firstRun) {
     return (
-      <div className="space-y-5 text-[var(--tp-text)]">
+      <div className="space-y-5 [@media(max-height:500px)]:space-y-2 text-[var(--tp-text)]">
         <header className="text-center">
-          <h2 className="font-display text-h2 font-semibold">The Philosopher</h2>
+          <h2 className="font-display text-h2 font-semibold [@media(max-height:500px)]:sr-only">The Philosopher</h2>
           <p className="mx-auto mt-2 max-w-xl">Each turn you build one argument from cards. Each opponent is a bias with one rule. Out-think it, and keep what it teaches.</p>
         </header>
-        <section aria-labelledby="first-walk-title" className="mx-auto max-w-xl rounded-sheet border border-[var(--tp-good)] bg-[var(--tp-ink-2)] p-5 text-center" data-testid="first-walk">
+        <section aria-labelledby="first-walk-title" className="mx-auto max-w-xl [@media(max-height:500px)]:max-w-3xl rounded-sheet border border-[var(--tp-good)] bg-[var(--tp-ink-2)] p-5 text-center [@media(max-height:500px)]:p-3" data-testid="first-walk">
           <h2 id="first-walk-title" className="font-body text-lead font-semibold">
             Start here
           </h2>
           <p className="mt-2 text-meta text-[var(--tp-muted)]">
             A Short walk at a Gentle pace, thinking as the {SCHOOLS[0].name}: {SCHOOLS[0].tagline} The first fight explains itself as you go, and the walk saves as you play.
           </p>
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <div className="mt-4 flex flex-wrap justify-center gap-2 [@media(max-height:500px)]:mt-2">
             <button data-go="" type="button" className={primaryButton} onClick={beginGently} data-testid="begin-gentle">
               Begin a short, gentle walk
             </button>
@@ -282,7 +282,7 @@ export function MenuScreen({ run, onResume, onHelp }: { run: RunState | null; on
   return (
     <div className="space-y-5 text-[var(--tp-text)]">
       <header className="text-center">
-        <h2 className="font-display text-h2 font-semibold">The Philosopher</h2>
+        <h2 className="font-display text-h2 font-semibold [@media(max-height:500px)]:sr-only">The Philosopher</h2>
         <p className="mx-auto mt-2 max-w-xl">Each turn you build one argument from cards. Each opponent is a bias with one rule. Out-think it, and keep what it teaches.</p>
         <p className="mx-auto mt-1 max-w-xl text-meta text-[var(--tp-muted)]">
           Choose how long a walk, how gentle a pace, then a school. Every run saves as you go.

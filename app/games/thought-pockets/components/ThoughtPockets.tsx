@@ -301,7 +301,7 @@ export function ThoughtPockets() {
   }, [viewKey])
 
   return (
-    <div className="tp-root min-h-[calc(100dvh-4rem)] bg-[var(--tp-ink)] px-4 py-3 sm:py-6">
+    <div className="tp-root min-h-[calc(100dvh-4rem)] bg-[var(--tp-ink)] px-4 py-3 sm:py-6 [@media(max-height:500px)]:py-2">
       <style>{THEME_CSS}</style>
       {/* The server draws the first menu of a new visit; saved progress arrives once the page has hydrated (kept-boot.ts hides that menu for a visitor who has some) */}
       <div className="mx-auto max-w-5xl" data-booting={hydrated ? undefined : 'thought-pockets'}>
