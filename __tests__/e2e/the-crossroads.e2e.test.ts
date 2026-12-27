@@ -575,7 +575,7 @@ test.describe('database reachable', () => {
       await expect(nextButton(page)).toBeInViewport({ ratio: 1 })
       await nextButton(page).tap()
       await expect(progress(page, 2)).toBeVisible()
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+      const overflow = await page.evaluate((width) => document.documentElement.scrollWidth - width, page.viewportSize()!.width)
       expect(overflow).toBeLessThanOrEqual(0)
     })
   })

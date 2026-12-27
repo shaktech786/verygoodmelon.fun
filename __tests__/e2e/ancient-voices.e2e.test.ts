@@ -627,7 +627,7 @@ test.describe('on a phone', () => {
       await expect(button).toBeInViewport({ ratio: 1 })
       expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44)
     }
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    const overflow = await page.evaluate((width) => document.documentElement.scrollWidth - width, page.viewportSize()!.width)
     expect(overflow).toBeLessThanOrEqual(0)
   })
 
@@ -674,7 +674,7 @@ test.describe('on a phone', () => {
     await expect(heading).toBeAttached()
     expect(await heading.evaluate((el) => el.parentElement!.getBoundingClientRect().height)).toBeLessThanOrEqual(1)
 
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    const overflow = await page.evaluate((width) => document.documentElement.scrollWidth - width, page.viewportSize()!.width)
     expect(overflow).toBeLessThanOrEqual(0)
   })
 })
@@ -744,7 +744,7 @@ for (const screen of REAL_SCREENS) {
       const bar = (await menuButton(page).boundingBox())!
       // Above the controls, or beside them on a phone on its side
       expect(composer.y + composer.height <= bar.y || composer.x >= bar.x + bar.width).toBe(true)
-      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+      expect(await page.evaluate((width) => document.documentElement.scrollWidth - width, page.viewportSize()!.width)).toBeLessThanOrEqual(0)
     })
   })
 }
@@ -922,7 +922,7 @@ test.describe('on a phone with the keyboard open', () => {
     expect(replyBox.y + replyBox.height).toBeLessThanOrEqual(supportBox.y)
     expect(supportBox.y + supportBox.height).toBeLessThanOrEqual(inputBox.y)
 
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    const overflow = await page.evaluate((width) => document.documentElement.scrollWidth - width, page.viewportSize()!.width)
     expect(overflow).toBeLessThanOrEqual(0)
   })
 })

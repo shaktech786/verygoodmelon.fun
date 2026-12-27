@@ -48,8 +48,8 @@ jobs:
       - name: Every utility class has a rule in the build
         run: npm run check:classes
 
-      - name: Install Playwright Chromium
-        run: npx playwright install chromium --with-deps
+      - name: Install Playwright browsers
+        run: npx playwright install chromium webkit --with-deps
 
       - name: Run unit tests
         run: npm test
@@ -59,3 +59,6 @@ jobs:
 
       - name: Run E2E tests
         run: npx playwright test __tests__/e2e --project=chromium
+
+      - name: Phone and tablet sizes in Safari's engine
+        run: npx playwright test real-screens ancient-voices --project=webkit -g "(ancient-voices|final-breath) works at every|room to read|whole message box"

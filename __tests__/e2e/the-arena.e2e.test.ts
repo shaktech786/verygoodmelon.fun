@@ -766,7 +766,7 @@ test.describe('The Arena', () => {
       await page.getByRole('button', { name: 'Begin' }).tap()
       await expect(closing(page)).toBeVisible()
 
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+      const overflow = await page.evaluate((width) => document.documentElement.scrollWidth - width, page.viewportSize()!.width)
       expect(overflow).toBeLessThanOrEqual(0)
     })
 

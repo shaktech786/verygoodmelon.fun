@@ -882,7 +882,7 @@ test.describe('The Shapeshifter', () => {
       await expect.poll(async () => (await engine(page)).activeMechanics, { timeout: 8000 }).toContain(target.id)
       expect(ids).toContain(target.id)
 
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+      const overflow = await page.evaluate((width) => document.documentElement.scrollWidth - width, page.viewportSize()!.width)
       expect(overflow).toBeLessThanOrEqual(0)
     })
 
@@ -903,7 +903,7 @@ test.describe('The Shapeshifter', () => {
       expect(map?.width ?? 0).toBeGreaterThanOrEqual(320)
       expect(map?.height ?? 0).toBeGreaterThan((map?.width ?? 0) * 1.4)
       await expectKeepsakeSaves(page, { within: finale, fileName: /^the-shapeshifter-.*\.png$/ })
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+      const overflow = await page.evaluate((width) => document.documentElement.scrollWidth - width, page.viewportSize()!.width)
       expect(overflow).toBeLessThanOrEqual(0)
     })
   })

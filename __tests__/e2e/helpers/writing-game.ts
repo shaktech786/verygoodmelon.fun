@@ -667,7 +667,7 @@ export function describeWritingGame(config: WritingGameConfig) {
 
       await write(page, config, 'Hold the people you love.')
       await expect(cloud(page)).toBeVisible({ timeout: CLOUD_WAIT })
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+      const overflow = await page.evaluate((width) => document.documentElement.scrollWidth - width, page.viewportSize()!.width)
       expect(overflow).toBeLessThanOrEqual(0)
       const box = await cloud(page).boundingBox()
       expect(box!.width).toBeLessThanOrEqual(390)
