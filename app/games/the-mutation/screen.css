@@ -6,6 +6,69 @@
  * overlay, and nothing brightens faster than a slow fade or pulses above 3 Hz. The pixel face keeps its capitals and spacing.
  */
 
+/*
+ * The cabinet is as wide as the page allows, but never so wide that the board and Pause together outgrow the screen.
+ * The field keeps its own shape, so its width follows from the height that is left: --board-rest is everything in the
+ * cabinet that is not field, top to bottom, and --board-frame is the bezel and borders, side to side.
+ */
+.shapeshifter-cabinet {
+  --board-ratio: var(--field-ratio, 4 / 3);
+  --board-frame: 28px;
+  --board-rest: 6rem;
+  max-width: 640px;
+  /* The page keeps 1rem above anything it scrolls to; the board needs that height */
+  scroll-margin-block: -0.75rem 0.25rem;
+}
+
+.shapeshifter-cabinet .shapeshifter-bezel {
+  width: min(100%, (100svh - var(--board-rest)) * var(--board-ratio) + var(--board-frame));
+  margin-inline: auto;
+}
+
+@media (max-width: 639px) {
+  .shapeshifter-cabinet {
+    --board-ratio: var(--field-ratio, 2 / 3);
+    --board-frame: 20px;
+    --board-rest: 5.5rem;
+  }
+}
+
+/* A phone on its side: Pause stands beside the board, which then has the whole height */
+@media (min-width: 640px) and (max-height: 500px) {
+  .shapeshifter-cabinet {
+    --board-rest: 3rem;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    gap: var(--s-3);
+    max-width: none;
+  }
+
+  .shapeshifter-cabinet .shapeshifter-bezel {
+    flex-shrink: 0;
+    margin-inline: 0;
+  }
+
+  .shapeshifter-cabinet .shapeshifter-controls {
+    /* Kept while Pause is away, so the board never moves under a thumb */
+    min-width: 8rem;
+    margin-top: 0;
+  }
+
+  .shapeshifter-cabinet .shapeshifter-cover {
+    padding-block: var(--s-3);
+  }
+
+  .shapeshifter-cabinet h2.shapeshifter-title {
+    margin-bottom: var(--s-2);
+    font-size: 1.125rem;
+  }
+
+  .shapeshifter-cabinet .shapeshifter-title ~ p {
+    margin-block: var(--s-2);
+  }
+}
+
 /* The bezel: sheet and rule, with a printed edge like every other frame on the site */
 .shapeshifter-bezel {
   padding: 10px;

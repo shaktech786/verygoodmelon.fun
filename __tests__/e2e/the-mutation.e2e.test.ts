@@ -3,6 +3,7 @@ import path from 'node:path'
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { expectKeepsakeSaves } from './helpers/keepsake'
 import { expectOneGo } from './helpers/design'
+import { REAL_SCREENS } from './helpers/routes'
 
 /**
  * The Shapeshifter (/games/the-mutation): a calm canvas arcade game that cannot be lost.
@@ -842,6 +843,47 @@ test.describe('The Shapeshifter', () => {
     await expect(finale).toBeVisible()
     expect(errors).toEqual([])
   })
+
+  for (const screen of [...REAL_SCREENS, { name: 'small phone on its side', width: 667, height: 320 }]) {
+    test.describe(`on a real ${screen.name}`, () => {
+      test.use({ viewport: { width: screen.width, height: screen.height }, hasTouch: true, isMobile: true })
+
+      test('the whole board and Pause are on screen together, and a tap lands where it is aimed', async ({ page }) => {
+        await mockMutations(page)
+        await openGame(page)
+        await expect(page.getByRole('button', { name: 'BEGIN' })).toBeInViewport({ ratio: 0.99 })
+        const waiting = (await canvasOf(page).boundingBox())!
+        await page.getByRole('button', { name: 'BEGIN' }).tap()
+
+        const canvas = canvasOf(page)
+        const pause = page.getByRole('button', { name: 'Pause' })
+        await expect(canvas).toBeInViewport({ ratio: 0.99 })
+        await expect(pause).toBeInViewport({ ratio: 0.99 })
+        const box = (await canvas.boundingBox())!
+        const stop = (await pause.boundingBox())!
+        expect(Math.abs(box.x - waiting.x), 'the board does not shift sideways as play begins').toBeLessThan(2)
+        // Beside or below the field, never on it, where a thumb guiding the orb could press it
+        expect(stop.y >= box.y + box.height || stop.x >= box.x + box.width).toBe(true)
+        // Fitting it in is not an excuse for a tiny board
+        expect(box.height).toBeGreaterThanOrEqual(Math.min(screen.height * 0.7, 440))
+        const s = await engine(page)
+        expect(box.width / box.height).toBeCloseTo(s.w / s.h, 1)
+
+        // Only a tap on the orb itself scores, so this proves the drawing and the touch agree
+        const aim = async (dx: number) => page.touchscreen.tap(box.x + (s.px / s.w) * box.width + dx, box.y + (s.py / s.h) * box.height)
+        await aim(box.width * 0.4)
+        await page.waitForTimeout(300)
+        expect((await engine(page)).score).toBe(0)
+        await aim(0)
+        await expect.poll(async () => (await engine(page)).score).toBeGreaterThan(0)
+
+        await pause.tap()
+        const paused = page.getByRole('dialog', { name: 'Paused' })
+        await expect(paused.getByRole('button', { name: 'RESUME' })).toBeInViewport({ ratio: 0.99 })
+        await expect(paused.getByRole('button', { name: 'Start over' })).toBeInViewport({ ratio: 0.99 })
+      })
+    })
+  }
 
   test.describe('on a phone', () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' })

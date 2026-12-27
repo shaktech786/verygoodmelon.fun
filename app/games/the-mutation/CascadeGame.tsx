@@ -154,6 +154,7 @@ export default function CascadeGame() {
   const namedIdsRef = useRef<Set<string>>(new Set())
   const runRef = useRef(0)
   const boxRef = useRef<HTMLDivElement>(null)
+  const cabinetRef = useRef<HTMLDivElement>(null)
   const screen = useScreen(boxRef)
 
   /** A repeated sentence is still read again, so asking twice is never met with silence. */
@@ -384,6 +385,11 @@ export default function CascadeGame() {
     boxRef.current?.scrollIntoView({ block: 'nearest', behavior: reducedMotion ? 'auto' : 'smooth' })
   }, [phase, reducedMotion])
 
+  // On a phone or tablet the board and Pause fill the screen, so they are brought level with it as play begins
+  useEffect(() => {
+    if (phase === 'playing' && isTouch) cabinetRef.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+  }, [phase, isTouch])
+
   // While the game has focus, the arrow keys and Space belong to it, never to the page's scrollbar
   const keepKeysInGame = (e: React.KeyboardEvent) => {
     if (ARROW_KEYS.has(e.key) || (e.key === ' ' && !isControlTarget(e.target))) e.preventDefault()
@@ -410,7 +416,12 @@ export default function CascadeGame() {
 
   return (
     // The finished game takes the page's width, so its map and legend are drawn large enough to read
-    <div className={`w-full mx-auto ${phase === 'finale' ? 'max-w-3xl' : 'max-w-[640px]'}`} onKeyDown={keepKeysInGame}>
+    <div
+      ref={cabinetRef}
+      className={cn('w-full mx-auto', phase === 'finale' ? 'max-w-3xl' : 'shapeshifter-cabinet')}
+      style={hydrated ? ({ '--field-ratio': fieldW / fieldH } as CSSProperties) : undefined}
+      onKeyDown={keepKeysInGame}
+    >
       {/* Overlays share the canvas's grid cell so a tall screen grows the box instead of being clipped.
           Play happens on a dark arcade screen in a bezel; the finished game is printed back on the site's paper. */}
       <div className={phase === 'finale' ? undefined : 'shapeshifter-bezel'}>
@@ -513,8 +524,8 @@ export default function CascadeGame() {
       </div>
       </div>
 
-      {/* Pause sits below the field, so a thumb guiding the orb can never press it by accident */}
-      <div className="flex items-center justify-between gap-3 mt-2 min-h-11">
+      {/* Pause sits below the field, or beside it on a phone on its side, so a thumb guiding the orb can never press it by accident */}
+      <div className="shapeshifter-controls flex items-center justify-between gap-3 mt-2 min-h-11">
         {phase === 'playing' && (
           <>
             <Stamp onClick={pause} icon="pause">
