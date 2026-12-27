@@ -96,7 +96,7 @@ export default function ThinkerPhoneBook({
             <li key={thinker.id} className="sp-sheet sp-directory__card">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={portraitPlates(thinker.id, theme).ink}
+                src={portraitPlates(thinker.id, theme).small}
                 alt=""
                 loading="lazy"
                 className="sp-directory__avatar"

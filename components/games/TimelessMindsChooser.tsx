@@ -41,7 +41,7 @@ export default function TimelessMindsChooser({ care, onChoose, onSurprise, onInt
             <button type="button" className={styles.card} onClick={() => onChoose(thinker)} onPointerEnter={onIntent} onFocus={onIntent}>
               <span aria-hidden="true" className={styles.cardFace}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={portraitPlates(thinker.id, theme).ink} alt="" width={48} height={48} className="w-full h-full object-cover" style={{ objectPosition: 'center 22%' }} />
+                <img src={portraitPlates(thinker.id, theme).small} alt="" width={48} height={48} className="w-full h-full object-cover" style={{ objectPosition: 'center 22%' }} />
               </span>
               <span className="min-w-0 flex-1">
                 <span className={styles.cardName}>{thinker.name}</span>

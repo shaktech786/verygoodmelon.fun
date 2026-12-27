@@ -5,6 +5,7 @@
 //
 // Reads every PNG in public/games/timeless-minds/avatars and writes, per theme, two WebP plates:
 //   <out>/<theme>/<id>.webp       ink plate: the portrait as one ink on paper
+//   <out>/<theme>/<id>-small.webp the ink plate again, for the small faces in lists
 //   <out>/<theme>/<id>-spot.webp  spot plate: the theme's dusk ink, printed over the mid-tones
 // The page lays the spot plate over the ink plate, so the second ink can settle into register
 // (the Sage's first reply). The colours come from lib/design/tokens.ts, so a palette change and
@@ -23,6 +24,8 @@ const SRC = argValue('--src', join(ROOT, 'public', 'games', 'timeless-minds', 'a
 const OUT = argValue('--out', join(ROOT, 'public', 'games', 'timeless-minds', 'portraits'))
 
 const WIDTH = 480
+// The faces in lists are 48 to 56 px, so this is sharp on a 3x phone
+const SMALL_WIDTH = 168
 const INK_QUALITY = 74
 // How far the spot ink reaches at its strongest, in the mid-tones; shadows and highlights stay the plain ink and paper.
 const SPOT_STRENGTH = 0.62
@@ -87,6 +90,7 @@ async function print(file, id) {
     const dir = join(OUT, theme)
     mkdirSync(dir, { recursive: true })
     await sharp(ink, { raw: { width, height, channels: 3 } }).webp({ quality: INK_QUALITY }).toFile(join(dir, `${id}.webp`))
+    await sharp(ink, { raw: { width, height, channels: 3 } }).resize({ width: SMALL_WIDTH }).webp({ quality: INK_QUALITY }).toFile(join(dir, `${id}-small.webp`))
     await sharp(spotPlate, { raw: { width, height, channels: 4 } }).webp({ quality: 60, alphaQuality: 60 }).toFile(join(dir, `${id}-spot.webp`))
   }
 }
