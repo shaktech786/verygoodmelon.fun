@@ -10,14 +10,10 @@ const NOTHING = 'nothing to use on the first screen'
  * A fault is written "screen: rule". Known faults name the story that fixes them, and a fixed one has to leave the list.
  */
 const KNOWN_FAULTS: Record<string, Record<string, string>> = {
-  '/games/the-silver-lining': { [`small phone: ${NOTHING}`]: 'VGM-22', [`phone on its side: ${NOTHING}`]: 'VGM-22' },
-  '/games/ancient-voices': { [`phone on its side: ${NOTHING}`]: 'VGM-22' },
-  '/games/the-crossroads': { [`phone on its side: ${NOTHING}`]: 'VGM-22' },
-  '/games/final-breath': { [`phone on its side: ${NOTHING}`]: 'VGM-22' },
-  '/games/the-long-breath': { [`phone on its side: ${NOTHING}`]: 'VGM-22' },
-  '/games/first-breath': { [`small phone: ${NOTHING}`]: 'VGM-22', [`phone on its side: ${NOTHING}`]: 'VGM-22' },
-  '/games/idea-lab': { [`small phone: ${NOTHING}`]: 'VGM-22', [`phone on its side: ${NOTHING}`]: 'VGM-22' },
-  '/games/thought-pockets': { [`small phone: ${NOTHING}`]: 'VGM-22', [`phone on its side: ${NOTHING}`]: 'VGM-22' },
+  '/games/the-silver-lining': { [`small phone: ${NOTHING}`]: 'VGM-25', [`phone on its side: ${NOTHING}`]: 'VGM-25' },
+  '/games/first-breath': { [`phone on its side: ${NOTHING}`]: 'VGM-25' },
+  '/games/idea-lab': { [`phone on its side: ${NOTHING}`]: 'VGM-26' },
+  '/games/thought-pockets': { [`phone on its side: ${NOTHING}`]: 'VGM-24' },
 }
 
 const MIN_TEXT = 12

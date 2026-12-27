@@ -659,6 +659,13 @@ a.sp-packet:focus-visible .sp-print {
   line-height: 1;
 }
 
+/* The narrowest phones: a step smaller, so the links stay on the same row */
+@media (max-width: 379px) {
+  .sp-wordmark {
+    font-size: 16px;
+  }
+}
+
 @media (min-width: 640px) {
   .sp-wordmark {
     font-size: 1.5rem;
@@ -687,6 +694,7 @@ a.sp-packet:focus-visible .sp-print {
 @media (max-width: 639px) {
   .sp-header__row {
     column-gap: var(--s-2);
+    min-height: 52px;
   }
 
   .sp-nav-link {
@@ -2078,6 +2086,92 @@ a.sp-packet:focus-visible .sp-print {
 
   .sp-stage {
     padding: var(--s-4);
+  }
+}
+
+/* A phone's screen with the browser's own bars showing: the title row is all the strip takes.
+   The description stays on the page for screen readers, and every game opens with its own first line. */
+@media (max-width: 639px) and (max-height: 700px), (max-width: 1023px) and (max-height: 500px) {
+  .sp-strip {
+    margin-bottom: var(--s-2);
+  }
+
+  .sp-strip__title {
+    font-size: 1.5rem;
+  }
+
+  .sp-strip__lead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* A phone on its side: the game's title row sits in the site header's own row, between the slice and the links. */
+@media (min-width: 640px) and (max-width: 1023px) and (max-height: 500px) {
+  .sp-header__row {
+    min-height: 52px;
+  }
+
+  body:has(.sp-game) .sp-wordmark {
+    display: none;
+  }
+
+  body:has(.sp-game) .sp-brand {
+    min-width: 44px;
+  }
+
+  .sp-game {
+    padding-top: 0;
+  }
+
+  .sp-strip {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'back title tools';
+    align-items: center;
+    column-gap: var(--s-2);
+    min-height: 52px;
+    margin: -53px 8.5rem var(--s-2) 3.25rem;
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .sp-strip__back {
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .sp-strip__back-words,
+  .sp-strip__tools .sp-stamp > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .sp-strip__title {
+    font-size: 1.375rem;
+  }
+
+  .sp-strip__glyph {
+    width: 24px;
+    height: 24px;
+  }
+
+  .sp-strip__tools .sp-stamp {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .sp-stage {
+    padding-top: var(--s-2);
   }
 }
 

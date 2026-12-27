@@ -6,6 +6,7 @@ import { PICK_REASONS, dailyPick } from '@/lib/games/daily-pick'
 import { gamesForMood } from '@/lib/games/moods'
 import { axeViolations } from './helpers/writing-game'
 import { expectOneGo, expectStillCare } from './helpers/design'
+import { GAME_ROUTES } from './helpers/routes'
 
 /**
  * The shared shell every page sits in: accessibility settings, the feedback
@@ -605,6 +606,90 @@ test.describe('Care and support', () => {
     await page.goto('/no-such-page')
     await expect(page.getByRole('region', { name: 'Or slow down for a minute' })).toBeVisible()
     await expect(page.locator('main').getByRole('link', { name: '988' })).toHaveCount(0)
+  })
+})
+
+test.describe('A short screen belongs to the game', () => {
+  test.use({ hasTouch: true, isMobile: true, serviceWorkers: 'block', reducedMotion: 'reduce' })
+
+  // What the site header and the game's own title row may take, together, before the game begins
+  const SHORT_SCREENS = [
+    { name: 'an iPhone', width: 390, height: 664, most: 130 },
+    { name: 'a small phone', width: 360, height: 560, most: 130 },
+    { name: 'a phone on its side', width: 844, height: 340, most: 80 },
+    { name: 'a small phone on its side', width: 667, height: 320, most: 80 },
+  ]
+
+  for (const route of GAME_ROUTES) {
+    test(`${route} keeps its title row slim, with every control still in reach`, async ({ page }) => {
+      await page.route('**/api/**', (r) => r.fulfill({ status: 503, json: { error: 'unavailable' } }))
+      await page.setViewportSize({ width: 390, height: 664 })
+      await page.goto(route)
+
+      const controls = {
+        home: page.getByRole('link', { name: 'VeryGoodMelon.Fun home' }),
+        back: page.locator('main').getByRole('link', { name: 'The shop' }),
+        games: page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Games' }),
+        settings: page.getByRole('button', { name: 'Open accessibility settings' }),
+      }
+      const title = page.getByRole('heading', { level: 1 })
+      const sound = page.locator('.sp-strip__tools').getByRole('button', { name: /Sound/ })
+      const all = (await sound.count()) ? { ...controls, sound } : controls
+
+      for (const size of ['', 'larger']) {
+        await page.evaluate((s) => (s ? document.documentElement.setAttribute('data-text-size', s) : document.documentElement.removeAttribute('data-text-size')), size)
+        for (const screen of SHORT_SCREENS) {
+          const where = `${screen.name}${size && ', Larger text'}`
+          await page.setViewportSize({ width: screen.width, height: screen.height })
+          await page.waitForFunction((width) => window.innerWidth === width, screen.width)
+          await page.evaluate(() => new Promise((done) => {
+            window.scrollTo(0, 0)
+            requestAnimationFrame(() => requestAnimationFrame(done))
+          }))
+
+          if (!size) {
+            const stage = (await page.locator('.sp-stage').boundingBox())!
+            expect.soft(stage.y, `the game starts high on ${where}`).toBeLessThanOrEqual(screen.most)
+          }
+          for (const [name, control] of Object.entries(all)) {
+            const box = (await control.boundingBox())!
+            expect.soft(Math.min(box.width, box.height), `${name} is big enough on ${where}`).toBeGreaterThanOrEqual(43.5)
+            const hit = await control.evaluate((el) => {
+              const r = el.getBoundingClientRect()
+              return [0.1, 0.5, 0.9].every((x) => el.contains(document.elementFromPoint(r.left + r.width * x, r.top + r.height / 2)))
+            })
+            expect.soft(hit, `nothing sits on ${name} on ${where}`).toBe(true)
+          }
+          const words = await title.evaluate((el) => {
+            const range = document.createRange()
+            range.selectNodeContents(el)
+            const { left, right } = range.getBoundingClientRect()
+            const tools = document.querySelector('.sp-strip__tools')!.getBoundingClientRect()
+            const row = el.getBoundingClientRect()
+            const beside = tools.width > 0 && tools.top < row.bottom && tools.bottom > row.top
+            return { left, right, limit: beside ? tools.left : window.innerWidth }
+          })
+          expect.soft(words.left, `the title is on screen on ${where}`).toBeGreaterThanOrEqual(0)
+          expect.soft(words.right, `the title is whole on ${where}`).toBeLessThanOrEqual(words.limit)
+        }
+      }
+
+      // The description leaves the screen, never the page: a screen reader still hears it
+      const lead = await page.locator('.sp-strip__lead').innerText()
+      await expect(page.locator('main')).toMatchAriaSnapshot(`- paragraph: ${JSON.stringify(lead)}`)
+    })
+  }
+
+  test('the title row is walked by keyboard in reading order on a phone on its side', async ({ page }) => {
+    await page.setViewportSize({ width: 844, height: 340 })
+    await page.goto('/games/ancient-voices')
+    await page.getByRole('link', { name: 'VeryGoodMelon.Fun home' }).focus()
+    const names: string[] = []
+    for (let i = 0; i < 4; i++) {
+      await page.keyboard.press('Tab')
+      names.push(await page.evaluate(() => (document.activeElement?.getAttribute('aria-label') || document.activeElement?.textContent || '').trim()))
+    }
+    expect(names).toEqual(['Games', 'Open accessibility settings', 'The shop', 'Sound'])
   })
 })
 

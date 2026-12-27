@@ -61,4 +61,4 @@ jobs:
         run: npx playwright test __tests__/e2e --project=chromium
 
       - name: Phone and tablet sizes in Safari's engine
-        run: npx playwright test real-screens ancient-voices --project=webkit -g "(ancient-voices|final-breath) works at every|room to read|whole message box"
+        run: npx playwright test real-screens site-shell ancient-voices --project=webkit -g "(ancient-voices|final-breath) (works at every|keeps its title)|room to read|whole message box"
