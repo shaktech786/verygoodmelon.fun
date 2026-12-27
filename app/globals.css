@@ -183,9 +183,9 @@ html {
   scroll-padding-top: 1rem;
 }
 
-/* From sm up, the accessibility and sound buttons float at the bottom right. Anything scrolled into view
-   (focus, a revealed result, a form brought above the keyboard) stops clear of them, never underneath. */
-@media (min-width: 640px) {
+/* From sm up, anything scrolled into view (focus, a revealed result, a form brought above the keyboard) stops
+   clear of a button row pinned to the bottom edge. A phone on its side has no height to give away. */
+@media (min-width: 640px) and (min-height: 501px) {
   html {
     scroll-padding-bottom: 6rem;
   }

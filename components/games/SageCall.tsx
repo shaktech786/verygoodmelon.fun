@@ -44,6 +44,8 @@ const VOICE_INPUT_UNAVAILABLE = 'Speaking is not available here, so please type 
 const IMAGINED_NOTE = 'Imagined conversations, not real quotes from the person.'
 const CARE_FAREWELL = 'Thank you for staying with me. Please let one of the people below hear you too; you deserve that kind of company.'
 const KEYBOARD_SETTLE_MS = 1000
+// Where the call takes the whole screen (.room in TimelessMinds.module.css)
+const FULL_SCREEN_CALL = '(max-width: 1279px)'
 const MENU_ID = 'sage-call-menu'
 // Long enough to feel the call open, short enough never to keep anyone waiting
 const CONNECTING_MS = 1400
@@ -126,6 +128,7 @@ export default function SageCall({ firstThinker }: { firstThinker: Thinker }) {
   const returnFocusRef = useRef<HTMLElement | null>(null)
   const menuWrapRef = useRef<HTMLDivElement>(null)
   const inputRowRef = useRef<HTMLDivElement>(null)
+  const callRef = useRef<HTMLDivElement>(null)
   const messagesContainerRef = useRef<HTMLDivElement>(null)
   const onlyGreetingRef = useRef(true)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -268,7 +271,9 @@ export default function SageCall({ firstThinker }: { firstThinker: Thinker }) {
 
   // Chosen at the start, the conversation opens ready to type into
   useEffect(() => {
-    inputRef.current?.focus()
+    inputRef.current?.focus({ preventScroll: true })
+    // On a phone or tablet the call is as tall as the screen, so it is brought level with it
+    if (window.matchMedia?.(FULL_SCREEN_CALL).matches) callRef.current?.scrollIntoView({ block: 'start' })
   }, [])
 
   // Each call opens with a brief, quiet moment of connecting before the thinker's tile comes into view
@@ -620,7 +625,7 @@ export default function SageCall({ firstThinker }: { firstThinker: Thinker }) {
 
   // On a phone the conversation needs the room once it has begun, so the thinker's tile becomes a slim strip
   const conversationStarted = messages.length > 1
-  const tileHeight = conversationStarted ? styles.tileTall : 'h-36'
+  const tileHeight = conversationStarted ? styles.tileTall : styles.tileOpening
   const statusLabel = isSpeaking ? 'Speaking' : isListening ? 'Listening' : 'Here with you'
   // The first reply that really came back: the portrait's second ink settles into register with it
   const firstReplyIn = messages.some((m, index) => index > 0 && m.role === 'assistant' && !m.unanswered)
@@ -630,18 +635,14 @@ export default function SageCall({ firstThinker }: { firstThinker: Thinker }) {
 
   return (
     <div
+      ref={callRef}
       data-testid="call-stage"
-      className={cn(
-        styles.call,
-        'max-w-[1200px] mx-auto min-h-[25rem] sm:min-h-[26rem] flex flex-col',
-        // In care every helpline stays in view, so on a phone the page grows and scrolls instead of the panel
-        care ? 'h-auto sm:h-[calc(100dvh-var(--game-chrome,12rem))]' : 'h-[calc(100dvh-var(--game-chrome,12rem))]',
-      )}
+      // In care every helpline stays in view, so on a phone the page grows and scrolls instead of the panel
+      className={cn(styles.call, styles.room, care && styles.roomCare, 'max-w-[1200px] mx-auto flex flex-col')}
     >
-      {/* At some widths the call reaches the site's floating buttons, so its right edge leaves them a rail there. */}
-      <div className="flex-1 min-h-0 flex flex-col lg:flex-row gap-2 sm:gap-3 p-2 sm:p-3 sm:pr-[5.5rem] xl:pr-3">
+      <div className={cn(styles.panes, 'flex-1 min-h-0 flex flex-col lg:flex-row gap-2 sm:gap-3 p-2 sm:p-3')}>
         {/* The thinker's video tile, with your own small tile in its corner */}
-        <div data-testid="call-tile" className={cn(styles.tile, isSpeaking && styles.speaking, tileHeight, 'sm:h-auto sm:flex-[3] lg:flex-1 shrink-0 sm:min-h-[12rem] lg:min-h-0')}>
+        <div data-testid="call-tile" className={cn(styles.tile, isSpeaking && styles.speaking, tileHeight, 'sm:flex-[2] lg:flex-1 shrink-0 sm:min-h-[12rem] lg:min-h-0')}>
           <div className="absolute inset-0">
             {videoEnabled ? (
               avatarId && (
@@ -684,7 +685,7 @@ export default function SageCall({ firstThinker }: { firstThinker: Thinker }) {
           </div>
 
           {/* Your own tile: a placeholder, never a camera */}
-          <div aria-hidden="true" className={cn(styles.self, 'absolute z-10 bottom-2 right-2 sm:bottom-3 sm:right-3 w-24 h-[4.5rem] sm:w-40 sm:h-24 flex items-center justify-center')}>
+          <div aria-hidden="true" className={cn(styles.self, styles.selfTile, 'absolute z-10 bottom-2 right-2 sm:bottom-3 sm:right-3 w-24 h-[4.5rem] sm:w-40 sm:h-24 flex items-center justify-center')}>
             <span className={cn(styles.round, 'w-7 h-7 sm:w-12 sm:h-12 rounded-full flex items-center justify-center')}>
               <Icon name="person" size={12} className="sm:w-6 sm:h-6" />
             </span>
@@ -693,11 +694,11 @@ export default function SageCall({ firstThinker }: { firstThinker: Thinker }) {
         </div>
 
         {/* The meeting chat */}
-        <div className={cn(styles.chat, 'flex-1 sm:flex-[2] lg:flex-none lg:w-[22rem] min-h-0 w-full flex flex-col overflow-hidden')}>
+        <div className={cn(styles.chat, 'flex-1 sm:flex-[3] lg:flex-none lg:w-[22rem] min-h-0 w-full flex flex-col overflow-hidden')}>
           <div className="sr-only">
             <h2>Talking with {thinker.name}</h2>
           </div>
-          <p className={cn(styles.chatHead, 'hidden sm:flex items-center gap-2 shrink-0 px-4 py-3')}>
+          <p className={cn(styles.chatHead, 'hidden items-center gap-2 shrink-0 px-4 py-3')}>
             <Icon name="chat" size={24} />
             In-call messages
           </p>
@@ -842,7 +843,7 @@ export default function SageCall({ firstThinker }: { firstThinker: Thinker }) {
       </div>
 
       {/* The call's control bar */}
-      <div className="shrink-0 relative flex items-center justify-center px-2 pt-1 pb-2 sm:pb-3 sm:pr-[5.5rem] xl:pr-3">
+      <div className={cn(styles.bar, 'shrink-0 relative flex items-center justify-center px-2 pt-1 pb-2 sm:pb-3')}>
         <p className={cn(styles.hint, 'hidden lg:block absolute left-5 max-w-[14rem] leading-snug')}>
           {thinker.name}
           <br />

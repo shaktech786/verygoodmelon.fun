@@ -694,6 +694,82 @@ async function expectCallFits(page: Page) {
   await expect(page.getByRole('button', { name: 'Send message' })).toBeInViewport({ ratio: 1 })
 }
 
+/** Heights are what a page gets while the browser's own bars are on screen, not the whole device. */
+const REAL_SCREENS = [
+  { name: 'a small phone', width: 360, height: 560, chat: 120 },
+  { name: 'an iPhone', width: 390, height: 664, chat: 160 },
+  { name: 'a phone on its side', width: 844, height: 340, chat: 120 },
+  { name: 'an iPad', width: 768, height: 954, chat: 240 },
+  { name: 'an iPad on its side', width: 1180, height: 750, chat: 200 },
+]
+const LONG_REPLY = 'Let us take it slowly, my friend. What you hold tightly may be the very thing that asks to be set down, and a question is often lighter to carry than an answer.'
+
+/** How many pixels of an element are really on screen, inside its own scroller too. */
+const shownHeight = (page: Page, locator: ReturnType<Page['locator']>) =>
+  locator.evaluate((el) => {
+    let { top, bottom } = el.getBoundingClientRect()
+    for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+      if (getComputedStyle(parent).overflowY === 'visible') continue
+      const box = parent.getBoundingClientRect()
+      top = Math.max(top, box.top)
+      bottom = Math.min(bottom, box.bottom)
+    }
+    return Math.min(bottom, window.innerHeight) - Math.max(top, 0)
+  })
+
+for (const screen of REAL_SCREENS) {
+  test.describe(`on ${screen.name}`, () => {
+    test.use({ viewport: { width: screen.width, height: screen.height }, hasTouch: true, isMobile: true })
+
+    test('regression: the chat keeps room to read, and it is still a video call', async ({ page }) => {
+      await setUpBrowser(page)
+      await stubChat(page)
+      await page.route('**/api/timeless-minds/chat', route => route.fulfill({ json: { response: LONG_REPLY, emotion: 'thoughtful' } }))
+      await openGame(page)
+      await send(page, 'How do I let go?')
+      await expect(bubbles(page).nth(2)).toHaveText(LONG_REPLY)
+
+      const log = page.getByRole('log', { name: 'Conversation' })
+      await expect.poll(() => shownHeight(page, log)).toBeGreaterThanOrEqual(screen.chat)
+      // At least three lines of the newest reply can be read without scrolling
+      await expect.poll(() => shownHeight(page, bubbles(page).nth(2))).toBeGreaterThanOrEqual(60)
+
+      await expect(input(page)).toBeInViewport({ ratio: 1 })
+      await expect(page.getByRole('button', { name: 'Send message' })).toBeInViewport({ ratio: 1 })
+      await expect(menuButton(page)).toBeInViewport({ ratio: 1 })
+      await expect(page.getByTestId('call-tile')).toBeInViewport({ ratio: 1 })
+      await expect(page.getByTestId('call-tile').getByText('Socrates', { exact: true })).toBeInViewport({ ratio: 1 })
+      await expect(page.getByText('Here with you', { exact: true })).toBeInViewport({ ratio: 1 })
+      const composer = (await input(page).boundingBox())!
+      const bar = (await menuButton(page).boundingBox())!
+      // Above the controls, or beside them on a phone on its side
+      expect(composer.y + composer.height <= bar.y || composer.x >= bar.x + bar.width).toBe(true)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+    })
+  })
+}
+
+test.describe('on an iPhone with the keyboard open', () => {
+  test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true })
+
+  test('regression: the end of the newest reply and the whole message box stay in view', async ({ page }) => {
+    await setUpBrowser(page)
+    await page.route('**/api/timeless-minds/chat', route => route.fulfill({ json: { response: LONG_REPLY, emotion: 'thoughtful' } }))
+    await openGame(page)
+    await send(page, 'How do I let go?')
+    const reply = bubbles(page).nth(2)
+    await expect(reply).toHaveText(LONG_REPLY)
+
+    await input(page).focus()
+    await page.setViewportSize({ width: 390, height: 365 })
+    await expect(input(page)).toBeInViewport({ ratio: 1 })
+    await expect.poll(() => shownHeight(page, reply)).toBeGreaterThanOrEqual(60)
+    const replyBox = (await reply.boundingBox())!
+    const inputBox = (await input(page).boundingBox())!
+    expect(replyBox.y + replyBox.height).toBeLessThanOrEqual(inputBox.y)
+  })
+})
+
 const CARE_REPLY = 'I am glad you told me. Please call or text 988 now.'
 
 async function stubCaringChat(page: Page) {
@@ -822,7 +898,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
 test.describe('on a phone with the keyboard open', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
-  test('the newest reply, the support and the message box all stay visible without overlapping', async ({ page }) => {
+  // An on-screen keyboard leaves roughly this much of a 390 wide phone, without and with the browser's own bars
+  for (const height of [450, 365]) test(`the newest reply, the support and the message box all stay visible without overlapping, ${height} px left`, async ({ page }) => {
     await setUpBrowser(page)
     await stubCaringChat(page)
     await openGame(page)
@@ -832,8 +909,7 @@ test.describe('on a phone with the keyboard open', () => {
     await expect(support(page)).toBeVisible()
 
     await input(page).focus()
-    // An on-screen keyboard leaves roughly this much of a 390 by 844 phone.
-    await page.setViewportSize({ width: 390, height: 450 })
+    await page.setViewportSize({ width: 390, height })
 
     const reply = bubbles(page).last()
     await expect(reply).toHaveText(CARE_REPLY)

@@ -488,25 +488,149 @@
   text-align: left;
 }
 
-/* On a phone the thinker keeps a real video tile once the call is going; the messages scroll beneath it.
-   With the keyboard open (a short screen) it narrows to a strip, with the era left off so the labels never meet. */
+/* ---------- The room the call takes ---------- */
+
+/* On a desktop the call fills what the page's header leaves. On a phone or tablet that is too little for a tile and a chat,
+   so there the call is as tall as the screen and the header scrolls away above it (SageCall brings it level). */
+.room {
+  height: calc(100dvh - var(--game-chrome, 12rem));
+  min-height: 26rem;
+}
+
+@media (max-width: 1279px) {
+  .room {
+    height: min(100dvh - 0.5rem, 60rem);
+    /* The page keeps 1rem above anything it scrolls to; the call needs that height */
+    scroll-margin-top: -0.75rem;
+  }
+}
+
+@media (max-width: 639px) {
+  .room {
+    min-height: 25rem;
+  }
+
+  .roomCare {
+    height: auto;
+  }
+}
+
+.chatHead {
+  display: none;
+}
+
+@media (min-width: 640px) and (min-height: 501px) {
+  .chatHead {
+    display: flex;
+  }
+}
+
+/* When the screen is short the tile gives way before the messages do. */
+.tileOpening {
+  height: 9rem;
+}
+
 .tileTall {
   height: min(200px, 28dvh);
 }
 
 @media (min-width: 640px) {
+  .tileOpening,
   .tileTall {
     height: auto;
   }
 }
 
 @media (max-width: 639px) and (max-height: 560px) {
+  .tileOpening,
   .tileTall {
     height: 6.5rem;
   }
 
   .era {
     display: none;
+  }
+}
+
+/* The keyboard is open: a strip with the name and the status, and the rest for the words */
+@media (max-width: 639px) and (max-height: 460px) {
+  .tileOpening,
+  .tileTall {
+    height: 4.75rem;
+  }
+
+  .selfTile {
+    display: none;
+  }
+}
+
+/* A phone on its side: the thinker with the controls beneath, and the chat beside them at full height */
+@media (min-width: 640px) and (max-height: 500px) {
+  .room {
+    display: grid;
+    grid-template-columns: minmax(18rem, 2fr) 3fr;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: var(--s-1) var(--s-2);
+    min-height: 19rem;
+    padding: var(--s-2);
+  }
+
+  .roomCare {
+    height: auto;
+  }
+
+  .panes {
+    display: contents;
+  }
+
+  .panes > .tile {
+    min-height: 0;
+  }
+
+  .panes > .chat {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    width: auto;
+  }
+
+  .era {
+    display: none;
+  }
+
+  .panes .selfTile {
+    width: 5.5rem;
+    height: 3.75rem;
+  }
+
+  .selfTile .round {
+    display: none;
+  }
+
+  .bar {
+    padding: 0;
+  }
+
+  .bar > div {
+    gap: 2px;
+  }
+
+  .bar .callButton {
+    width: 3.25rem;
+    font-size: 0.75rem;
+  }
+
+  .bar .circle {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .hint {
+    display: none;
+  }
+
+  .system a {
+    display: inline;
+    padding: 0;
   }
 }
 
@@ -544,7 +668,7 @@
 }
 
 /* On a short phone the pinned notice keeps its first sentence in view and the rest stays for readers, so the messages keep their room */
-@media (max-width: 639px) and (max-height: 800px) {
+@media (max-width: 639px) and (max-height: 800px), (max-height: 500px) {
   .moreNote {
     position: absolute;
     width: 1px;
