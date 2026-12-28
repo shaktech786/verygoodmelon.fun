@@ -670,6 +670,7 @@ export default function BreathingPatterns() {
   const guideCardRef = useRef<HTMLDivElement>(null)
   const endingRef = useRef<HTMLElement>(null)
   const phaseHeadingRef = useRef<HTMLHeadingElement>(null)
+  const replyRef = useRef<HTMLParagraphElement>(null)
   const justStartedRef = useRef(false)
   // performance.now() at which a never-paused session would have started
   const sessionStartRef = useRef(0)
@@ -741,6 +742,23 @@ export default function BreathingPatterns() {
     setSessionState('paused')
   }, [])
 
+  // The reply to how you feel sits under the words, which may be the last thing on a phone's screen
+  useEffect(() => {
+    if (checkIn) replyRef.current?.scrollIntoView({ block: 'nearest', behavior: still ? 'instant' : 'smooth' })
+  }, [checkIn, still])
+
+  /** Brings the shape and its words on screen together, or as much as fits. */
+  const showGuide = useCallback(() => {
+    const card = guideCardRef.current
+    if (!card) return
+    const { top, bottom } = card.getBoundingClientRect()
+    if (top >= 0 && bottom <= window.innerHeight) return
+    card.scrollIntoView({
+      block: bottom - top <= window.innerHeight ? 'nearest' : 'start',
+      behavior: still ? 'instant' : 'smooth',
+    })
+  }, [still])
+
   // The rhythm only changes while paused, so a breath is never cut off mid-way by a stray tap
   const focusRhythmRef = useRef(false)
   const pauseToChangeRhythm = () => {
@@ -751,8 +769,9 @@ export default function BreathingPatterns() {
   useEffect(() => {
     if (sessionState !== 'paused' || !focusRhythmRef.current) return
     focusRhythmRef.current = false
-    document.getElementById(`rhythm-${selectedPatternId}`)?.focus()
-  }, [sessionState, selectedPatternId])
+    document.getElementById(`rhythm-${selectedPatternId}`)?.focus({ preventScroll: true })
+    showGuide()
+  }, [sessionState, selectedPatternId, showGuide])
 
   const resumeSession = useCallback(() => {
     sessionStartRef.current += performance.now() - pausedAtRef.current
@@ -901,15 +920,8 @@ export default function BreathingPatterns() {
     if (sessionState !== 'active' || !justStartedRef.current) return
     justStartedRef.current = false
     phaseHeadingRef.current?.focus({ preventScroll: true })
-    const card = guideCardRef.current
-    if (!card) return
-    const { top, bottom } = card.getBoundingClientRect()
-    if (top >= 0 && bottom <= window.innerHeight) return
-    card.scrollIntoView({
-      block: bottom - top <= window.innerHeight ? 'nearest' : 'start',
-      behavior: still ? 'instant' : 'smooth',
-    })
-  }, [sessionState, still])
+    showGuide()
+  }, [sessionState, showGuide])
 
   // The ending opens with the melon, so it is brought to the top of the screen; focus waits on
   // Breathe again without scrolling there, which on a phone would push the melon off the top.
@@ -1044,7 +1056,7 @@ export default function BreathingPatterns() {
                 </Stamp>
               ))}
             </div>
-            <p className="min-h-6 text-small text-ink-soft" aria-live="polite">
+            <p ref={replyRef} className="min-h-6 scroll-mb-4 text-small text-ink-soft" aria-live="polite">
               {reply?.reply}
             </p>
           </fieldset>
@@ -1070,19 +1082,19 @@ export default function BreathingPatterns() {
       : 'Breathe at your own pace'
 
     return (
-      <section className="mx-auto w-full max-w-2xl" aria-label="Breathing guide">
+      <section className={cn(styles.room, 'mx-auto w-full max-w-2xl')} aria-label="Breathing guide">
         {/* Screen reader announcements */}
         <div aria-live="polite" aria-atomic="true" className="sr-only">
           {sessionState === 'paused' ? 'Session paused' : position ? phaseLabel : ''}
         </div>
 
-        <div ref={guideCardRef} className="relative grid scroll-mt-4 justify-items-center gap-3 py-2 text-center">
+        <div ref={guideCardRef} className={cn(styles.session, sessionState === 'paused' && styles.paused, 'relative grid scroll-mt-4 justify-items-center gap-3 py-2 text-center')}>
           <p className="text-small text-ink-soft">{pattern.name}</p>
 
           {/* Canvas, or the still guide in Quiet and under reduced motion */}
           {still ? (
             <div
-              className={cn('size-56 sm:size-64', isFreeMode && 'cursor-pointer')}
+              className={cn(styles.guide, 'size-56 sm:size-64', isFreeMode && 'cursor-pointer')}
               role="img"
               aria-label={`Breathing visualization - ${phaseLabel}`}
               onClick={isFreeMode && isRunning ? markBreath : undefined}
@@ -1099,7 +1111,7 @@ export default function BreathingPatterns() {
           ) : (
             <canvas
               ref={canvasRef}
-              className={cn(styles.canvas, isFreeMode && 'cursor-pointer')}
+              className={cn(styles.guide, styles.canvas, isFreeMode && 'cursor-pointer')}
               role="img"
               aria-label={`Breathing visualization - ${phaseLabel}`}
               onClick={isFreeMode && isRunning ? markBreath : undefined}
@@ -1130,7 +1142,7 @@ export default function BreathingPatterns() {
           <p className="min-h-6 text-small text-ink-soft">{finishing && !isFreeMode && 'Finishing this breath'}</p>
 
           {isFreeMode && (
-            <Stamp aria-disabled={!isRunning || undefined} onClick={() => isRunning && markBreath()}>
+            <Stamp className={styles.mark} aria-disabled={!isRunning || undefined} onClick={() => isRunning && markBreath()}>
               Mark a breath
             </Stamp>
           )}
@@ -1186,7 +1198,7 @@ export default function BreathingPatterns() {
   // ---------------------------------------------------------------------------
 
   return (
-    <section className="mx-auto grid w-full max-w-2xl gap-3 sm:gap-4" aria-label="Breathing guide">
+    <section className={cn(styles.room, 'mx-auto grid w-full max-w-2xl gap-3 sm:gap-4')} aria-label="Breathing guide">
       {shownMelon && (
         <figure className="flex items-center gap-3">
           <svg viewBox="0 0 200 200" className="size-10 shrink-0 sm:size-12" aria-hidden="true">
@@ -1240,38 +1252,40 @@ export default function BreathingPatterns() {
         <p className={styles.chosenNote} aria-hidden="true">{pattern.description}</p>
       </div>
 
-      <div className={styles.lengthRow}>
-        <span id="length-label" className={styles.lengthLabel}>Length</span>
-        <div
-          role="radiogroup"
-          aria-labelledby="length-label"
-          className="flex flex-wrap gap-2"
-          onKeyDown={(e) => {
-            beginOnEnter(e, () => startSession())
-            moveInRadioGroup(e, LENGTHS.map((l) => `length-${l.minutes ?? 'open'}`), lengthIndex, (i) => setLengthMinutes(LENGTHS[i].minutes))
-          }}
-        >
-          {LENGTHS.map((l) => (
-            <button
-              key={l.label}
-              id={`length-${l.minutes ?? 'open'}`}
-              type="button"
-              role="radio"
-              aria-checked={lengthMinutes === l.minutes}
-              tabIndex={lengthMinutes === l.minutes ? 0 : -1}
-              onClick={() => setLengthMinutes(l.minutes)}
-              className={cn(styles.choice, styles.small)}
-            >
-              {lengthMinutes === l.minutes && <Icon name="done" size={12} className={styles.done} />}
-              {l.label}
-            </button>
-          ))}
+      <div className={styles.start}>
+        <div className={styles.lengthRow}>
+          <span id="length-label" className={styles.lengthLabel}>Length</span>
+          <div
+            role="radiogroup"
+            aria-labelledby="length-label"
+            className="flex flex-wrap gap-2"
+            onKeyDown={(e) => {
+              beginOnEnter(e, () => startSession())
+              moveInRadioGroup(e, LENGTHS.map((l) => `length-${l.minutes ?? 'open'}`), lengthIndex, (i) => setLengthMinutes(LENGTHS[i].minutes))
+            }}
+          >
+            {LENGTHS.map((l) => (
+              <button
+                key={l.label}
+                id={`length-${l.minutes ?? 'open'}`}
+                type="button"
+                role="radio"
+                aria-checked={lengthMinutes === l.minutes}
+                tabIndex={lengthMinutes === l.minutes ? 0 : -1}
+                onClick={() => setLengthMinutes(l.minutes)}
+                className={cn(styles.choice, styles.small)}
+              >
+                {lengthMinutes === l.minutes && <Icon name="done" size={12} className={styles.done} />}
+                {l.label}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <Go onClick={() => startSession()}>Begin breathing</Go>
-        <KeyHints>Arrow keys choose. Enter begins.</KeyHints>
+        <div className="flex flex-wrap items-center gap-3">
+          <Go onClick={() => startSession()}>Begin breathing</Go>
+          <KeyHints>Arrow keys choose. Enter begins.</KeyHints>
+        </div>
       </div>
 
       <div className="grid gap-2 border-t border-rule pt-3">

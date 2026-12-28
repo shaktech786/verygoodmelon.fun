@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { test, expect, type Page, type Route } from '@playwright/test'
 import { expectOneGo } from './helpers/design'
+import { REAL_SCREENS } from './helpers/routes'
 import { dayKey, riddleFor } from '../../lib/games/idea-lab/daily'
 
 /**
@@ -1618,3 +1619,34 @@ test.describe('on a phone', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   })
 })
+
+for (const { name, width, height } of REAL_SCREENS.filter((screen) => screen.width < 1024)) {
+  test.describe(`on a real ${name}`, () => {
+    test.use({ viewport: { width, height }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' })
+
+    test('the way in is on the first screen, and the bench stays whole while any concept is tapped', async ({ page }) => {
+      await mockCombine(page)
+      await page.goto('/games/idea-lab')
+      await expect(page.getByRole('button', { name: 'Begin Exploring' })).toBeInViewport({ ratio: 0.99 })
+
+      await seed(page, { ideaLab_discoveries: asDiscoveries(['Jealousy', 'Grief', 'Devotion', 'Vulnerability', 'Trust', 'Empathy',
+        'Mortality', 'Anxiety', 'Vertigo', 'Denial', 'Legacy', 'Wisdom', 'Patience', 'Entropy', 'History', 'Renewal', 'Spring']) })
+      await page.reload()
+      const bench = page.getByTestId('phone-bench')
+      await expect(concept(page, 'Spring')).toBeVisible()
+      for (const chip of (await owned(page).all()).slice(0, 33)) {
+        await chip.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+        const idea = (await chip.getAttribute('aria-label'))!
+        await chip.tap()
+        await expect(bench).toContainText(idea)
+        const [benchBox, chipBox] = [(await bench.boundingBox())!, (await chip.boundingBox())!]
+        expect(benchBox.y, idea).toBeGreaterThanOrEqual(-1)
+        expect(benchBox.y + benchBox.height, idea).toBeLessThanOrEqual(height + 1)
+        const apart = benchBox.y + benchBox.height <= chipBox.y + 1 || benchBox.x + benchBox.width <= chipBox.x + 1
+        expect(apart, `${idea} is clear of the bench`).toBe(true)
+        // Tapped again, it is put back
+        await chip.tap()
+      }
+    })
+  })
+}

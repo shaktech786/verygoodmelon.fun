@@ -4,6 +4,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { expectKeepsakeSaves } from './helpers/keepsake'
 import { ambientSoundIsOn, setAmbientSound } from './helpers/ambient-sound'
 import { expectOneGo } from './helpers/design'
+import { REAL_SCREENS } from './helpers/routes'
 
 /**
  * The Harmonist (/games/the-still-point): guided breathing drawn on a canvas, where every
@@ -695,3 +696,55 @@ test.describe('The Harmonist on a phone with reduced motion', () => {
     expect(await buzzes()).toEqual([[40], [40, 100, 40]])
   })
 })
+
+for (const { name, width, height } of REAL_SCREENS.filter((screen) => screen.name === 'iPhone' || screen.name === 'phone on its side')) {
+  for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+    test.describe(`on a real ${name}, motion ${reducedMotion}`, () => {
+      test.use({ viewport: { width, height }, hasTouch: true, isMobile: true, reducedMotion })
+
+      test('a rhythm and Begin, the shape and its words, and a feeling and its reply each share a screen', async ({ page }) => {
+        await openGame(page)
+        const begin = page.getByRole('button', { name: 'Begin breathing' })
+        for (const rhythm of await page.getByRole('radiogroup', { name: 'Breathing pattern' }).getByRole('radio').all()) {
+          await rhythm.tap()
+          await expect(rhythm).toHaveAttribute('aria-checked', 'true')
+          await expect(rhythm).toBeInViewport({ ratio: 0.99 })
+          await expect(begin).toBeInViewport({ ratio: 0.99 })
+        }
+
+        await page.getByRole('radio', { name: /^Box/ }).tap()
+        await begin.tap()
+        const shape = page.getByRole('img', { name: /Breathing visualization/ })
+        const words = async () => {
+          for (const part of [shape, phase(page)]) await expect(part).toBeInViewport({ ratio: 0.99 })
+          const [wordsBox, trayBox] = [(await phase(page).boundingBox())!, (await page.locator('[data-sticky-action-bar]').boundingBox())!]
+          expect(wordsBox.y + wordsBox.height).toBeLessThanOrEqual(trayBox.y + 1)
+        }
+        await advance(page, 6000)
+        await words()
+
+        await page.getByRole('button', { name: 'Change rhythm' }).tap()
+        const change = page.getByRole('radiogroup', { name: 'Change rhythm' })
+        for (const rhythm of await change.getByRole('radio').all()) {
+          await rhythm.tap()
+          await expect(rhythm).toBeInViewport({ ratio: 0.99 })
+          await words()
+        }
+        await change.getByRole('radio', { name: 'Box' }).tap()
+        await page.getByRole('button', { name: 'Resume' }).tap()
+        await advance(page, 17_000)
+
+        await page.getByRole('button', { name: 'End session' }).tap()
+        for (const feeling of ['Calmer', 'About the same', 'Still tense']) {
+          const chip = page.getByRole('button', { name: feeling })
+          await chip.tap()
+          await advance(page, 1000)
+          const answer = page.getByRole('group', { name: 'How do you feel now?' }).locator('[aria-live]')
+          await expect(answer).not.toBeEmpty()
+          await expect(answer).toBeInViewport({ ratio: 0.99 })
+          await expect(chip).toBeInViewport({ ratio: 0.99 })
+        }
+      })
+    })
+  }
+}

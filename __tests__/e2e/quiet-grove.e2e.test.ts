@@ -1,6 +1,7 @@
 import { test, expect, type Page, type Route } from '@playwright/test'
 import { expectKeepsakeSaves } from './helpers/keepsake'
 import { expectOneGo } from './helpers/design'
+import { REAL_SCREENS } from './helpers/routes'
 
 /**
  * The Gardener (/games/quiet-grove): place plants on a canvas garden that persists in
@@ -696,3 +697,35 @@ test.describe('The Gardener on a touch screen', () => {
     expect(errors).toEqual([])
   })
 })
+
+for (const { name, width, height } of REAL_SCREENS) {
+  test.describe(`The Gardener on a real ${name}`, () => {
+    test.use({ viewport: { width, height }, hasTouch: true, isMobile: true })
+
+    test('the whole garden and whichever plant is chosen are on screen together', async ({ page }) => {
+      await stubSiteApis(page)
+      await mockSuggestion(page)
+      await openGarden(page)
+      // The development badge sits over a corner of the screen, where a plant can be
+      await page.addStyleTag({ content: 'nextjs-portal { display: none }' })
+      for (const plant of await page.getByRole('radio').all()) {
+        // Pressed where it stands, so nothing is scrolled into view for it
+        const box = (await plant.boundingBox())!
+        await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
+        await expect(plant).toHaveAttribute('aria-checked', 'true')
+        await expect(plant).toBeInViewport({ ratio: 0.99 })
+        await expect(garden(page)).toBeInViewport({ ratio: 0.99 })
+        // The name sits under its picture and inside its stamp
+        expect(await plant.evaluate((el) => {
+          const [picture, words] = [el.querySelector('canvas')!, el.lastElementChild!].map((part) => part.getBoundingClientRect())
+          return words.top >= picture.bottom - 1 && el.scrollWidth <= el.clientWidth
+        }), (await plant.textContent())!).toBe(true)
+      }
+
+      const box = (await garden(page).boundingBox())!
+      await page.touchscreen.tap(box.x + box.width * 0.3, box.y + box.height * 0.75)
+      await expect(contents(page)).toHaveText('In your garden: a berry bush.')
+      await expect(garden(page)).toBeInViewport({ ratio: 0.99 })
+    })
+  })
+}

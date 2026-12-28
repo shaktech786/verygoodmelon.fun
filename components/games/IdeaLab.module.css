@@ -106,6 +106,7 @@
 /* The bench and the current riddle stay in view above the concepts on a phone. */
 .phoneBench {
   position: sticky;
+  top: 0;
   z-index: 10;
   padding: var(--s-3) var(--s-3) var(--s-2);
   border-bottom: 2px solid var(--rule);
@@ -1025,4 +1026,36 @@
 }
 .cabinetNote {
   margin-bottom: var(--s-3);
+}
+
+/* A phone on its side: the bench stands beside the concepts, and the way in is on the first screen */
+@media (max-height: 500px) {
+  .intro {
+    min-height: 0;
+  }
+
+  .flask {
+    display: none;
+  }
+
+  .toolbar {
+    margin-bottom: var(--s-2);
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1023px) and (max-height: 500px) {
+  .workbench {
+    display: grid;
+    grid-template-columns: 21rem minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .phoneBench {
+    border-bottom: 0;
+    border-radius: var(--r-sheet);
+  }
+
+  .panelBody {
+    padding: var(--s-3) var(--s-4) var(--s-4) var(--s-2);
+  }
 }

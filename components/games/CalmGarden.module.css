@@ -195,3 +195,49 @@
   gap: var(--s-1);
   font-size: var(--t-small);
 }
+
+/* A phone: three rows of five, so the whole garden and every plant share one screen */
+@media (max-width: 639px) {
+  .garden {
+    max-height: max(10rem, 100svh - 24rem);
+  }
+
+  .panel {
+    padding: var(--s-2);
+  }
+}
+
+/* A phone on its side: the garden and its plants stand side by side */
+@media (min-width: 640px) and (max-width: 1023px) and (max-height: 500px) {
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 23rem;
+    align-items: start;
+    gap: var(--s-3);
+  }
+
+  .garden {
+    max-height: calc(100svh - 5.5rem);
+  }
+
+  .panel {
+    margin-top: 0;
+    padding: var(--s-2);
+  }
+}
+
+@media (max-width: 639px), (max-width: 1023px) and (max-height: 500px) {
+  :where(html:not([data-text-size='large'], [data-text-size='larger'])) .picker {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px 4px;
+  }
+
+  :where(html:not([data-text-size='large'], [data-text-size='larger'])) .plant {
+    font-size: 0.75rem;
+  }
+
+  .tile {
+    width: 32px;
+    height: 32px;
+  }
+}

@@ -133,7 +133,7 @@ function PlantIcon({ type, season }: { type: PlantType; season: Season }) {
     ctx.scale(dpr, dpr)
     drawPlant(ctx, gardenColours(inks), type, ICON_SIZE / 2, ICON_SIZE - 4, ICON_SCALE[categoryOf(type)], 0.35, 0, season)
   }, [type, season, inks])
-  return <canvas ref={ref} className="size-10" aria-hidden="true" />
+  return <canvas ref={ref} className="size-full" aria-hidden="true" />
 }
 
 function visitorsSentence(count: number, kind: 'butterfly' | 'firefly'): string {
@@ -831,7 +831,7 @@ export default function CalmGarden() {
   }
 
   return (
-    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-4" onKeyDown={handleRootKeyDown}>
+    <div className={cn(styles.layout, 'lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-4')} onKeyDown={handleRootKeyDown}>
       <div id="garden-announcer" aria-live="polite" aria-atomic="true" className="sr-only">
         {announcement}
       </div>
@@ -858,7 +858,7 @@ export default function CalmGarden() {
                 'block w-full touch-none',
                 sitting
                   ? 'aspect-square sm:aspect-[16/10]'
-                  : 'aspect-[4/3] sm:aspect-[16/10] lg:max-h-[calc(100svh-15rem)] cursor-crosshair focus-visible:outline-4! focus-visible:outline-solid! focus-visible:-outline-offset-4!',
+                  : styles.garden + ' aspect-[4/3] sm:aspect-[16/10] lg:max-h-[calc(100svh-15rem)] cursor-crosshair focus-visible:outline-4! focus-visible:outline-solid! focus-visible:-outline-offset-4!',
               )}
               role="application"
               aria-label="Your garden"

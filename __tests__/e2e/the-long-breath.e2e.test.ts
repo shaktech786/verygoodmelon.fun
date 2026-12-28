@@ -4,6 +4,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { expectKeepsakeSaves } from './helpers/keepsake'
 import { ambientSoundIsOn, setAmbientSound } from './helpers/ambient-sound'
 import { expectOneGo } from './helpers/design'
+import { REAL_SCREENS } from './helpers/routes'
 
 /**
  * The Patient One (/games/the-long-breath): five moments of unhurried noticing, each ending
@@ -604,3 +605,33 @@ test.describe('The Patient One on a phone with reduced motion', () => {
     expect(await page.evaluate(() => (window as unknown as { __buzzes: unknown[] }).__buzzes)).toEqual([[80, 120, 80]])
   })
 })
+
+for (const { name, width, height } of REAL_SCREENS.filter((screen) => screen.name === 'iPhone' || screen.name === 'phone on its side')) {
+  test.describe(`on a real ${name}`, () => {
+    test.use({ viewport: { width, height }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' })
+
+    for (const title of ['Watch the Seeds', 'Listen to Silence', 'Look at One Thing', 'Notice This Moment', 'Count Three Things']) {
+      test(`${title}: the moment, its controls and how it ends each fit the screen`, async ({ page }) => {
+        await openGame(page)
+        await taskButton(page, title).tap()
+        const heading = page.getByRole('heading', { name: title })
+        await expect(heading).toBeFocused()
+        const leave = page.getByRole('button', { name: 'Leave early' })
+        for (const part of [heading, ring(page), leave, ...(await leave.locator('xpath=ancestor::div[contains(@class,"grid")][1]').locator('button, input, [role=img]').all())]) {
+          await expect(part).toBeInViewport({ ratio: 0.99 })
+        }
+
+        if (title === 'Notice This Moment') await page.getByRole('button', { name: 'Curious' }).tap()
+        await advance(page, 150_000)
+        const reward = page.getByRole('heading', { name: REWARD_HEADING })
+        await expect(reward).toBeInViewport({ ratio: 0.99 })
+        if (title === 'Notice This Moment') await expect(page.getByText(/^Right now: curious/)).toBeInViewport({ ratio: 0.99 })
+        if (title === 'Listen to Silence') {
+          await page.getByRole('button', { name: 'Birds' }).tap()
+          await expect(page.getByRole('button', { name: 'Birds' })).toBeInViewport({ ratio: 0.99 })
+          await expect(page.getByText(/^You heard birds/)).toBeInViewport({ ratio: 0.99 })
+        }
+      })
+    }
+  })
+}

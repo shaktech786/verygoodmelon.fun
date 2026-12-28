@@ -60,6 +60,9 @@ function firstUnansweredIndex(answers: Answers): number {
 const QUESTION_GAP_PX = 8
 
 /** Where the sticky site header ends; content above this line is hidden behind it. */
+/** Where the result follows the chosen answer, ahead of the other one (HardChoices.module.css). */
+const SMALL_SCREEN = '(max-width: 639px), (max-height: 500px)'
+
 function headerBottom(): number {
   return Math.max(0, document.querySelector('header[role="banner"]')?.getBoundingClientRect().bottom ?? 0)
 }
@@ -167,7 +170,8 @@ export default function HardChoices() {
   const resumedAtEnd = useRef(false)
   const [hasChosen, setHasChosen] = useState(false)
   const revealResult = useRef(false)
-  const resultEndRef = useRef<HTMLDivElement>(null)
+  const outcomeRef = useRef<HTMLDivElement>(null)
+  const trayRef = useRef<HTMLDivElement>(null)
   const reduceMotion = useReducedMotion()
 
   const currentDilemma = DILEMMAS[currentDilemmaIndex]
@@ -275,13 +279,22 @@ export default function HardChoices() {
   // so far that the question slides under the header. Next stays reachable in the bar pinned to the bottom.
   // Again once the counts arrive, since their bars make the result taller.
   useEffect(() => {
-    const end = resultEndRef.current
+    const outcome = outcomeRef.current
     const question = headingRef.current
-    if (!hasVoted || !revealResult.current || !end || !question) return
-    const wanted = window.scrollY + end.getBoundingClientRect().bottom + 16 - window.innerHeight
-    const ceiling = window.scrollY + question.getBoundingClientRect().top - headerBottom() - QUESTION_GAP_PX
-    const top = Math.min(wanted, ceiling)
-    if (top > window.scrollY) window.scrollTo({ top, behavior: reduceMotion ? 'auto' : 'smooth' })
+    const tray = trayRef.current
+    if (!hasVoted || !revealResult.current || !outcome || !question || !tray) return
+    // Runs as it starts watching, and again if the tray grows into its pinned height
+    const observer = new ResizeObserver(() => {
+      const wanted = window.scrollY + outcome.getBoundingClientRect().bottom + 16 + tray.offsetHeight - window.innerHeight
+      const reach = (el: Element) => window.scrollY + el.getBoundingClientRect().top - headerBottom() - QUESTION_GAP_PX
+      // On a small screen a long answer may need the question's room too: the choice and its result come first
+      const chosen = question.parentElement?.querySelector('[aria-pressed="true"]')?.parentElement
+      const ceiling = wanted > reach(question) && chosen && window.matchMedia(SMALL_SCREEN).matches ? reach(chosen) : reach(question)
+      const top = Math.min(wanted, ceiling)
+      if (top > window.scrollY) window.scrollTo({ top, behavior: reduceMotion ? 'auto' : 'smooth' })
+    })
+    observer.observe(tray, { box: 'border-box' })
+    return () => observer.disconnect()
   }, [hasVoted, displayResults, reduceMotion])
 
   const recordAnswer = (dilemmaId: string, answer: Answer | null) => {
@@ -416,7 +429,7 @@ export default function HardChoices() {
           </div>
         ) : (
           <>
-            <div className={cn(styles.sheet, styles.card)}>
+            <div className={cn(styles.sheet, styles.card, styles.question)}>
               <p className={styles.context}>{currentDilemma.context}</p>
               <h2 ref={headingRef} tabIndex={-1} className={styles.scenario}>
                 {currentDilemma.scenario}
@@ -472,7 +485,7 @@ export default function HardChoices() {
 
               {/* Not atomic: counts arriving later are read alone, not with the whole result again.
                   The perspectives are on screen and describe each choice, so they are not read out here. */}
-              <div role="status" aria-atomic="false">
+              <div ref={outcomeRef} role="status" aria-atomic="false" className={styles.outcome}>
                 {showResults && selectedChoice && (
                   <div className={styles.result}>
                     <p className={styles.resultLine}>
@@ -491,7 +504,7 @@ export default function HardChoices() {
               )}
             </div>
 
-            <StickyTray pinned={showResults || currentAnswer === 'skip'} className="flex flex-wrap items-center gap-3">
+            <StickyTray ref={trayRef} pinned={showResults || currentAnswer === 'skip'} className="flex flex-wrap items-center gap-3">
               {currentDilemmaIndex > 0 && <Stamp onClick={() => navigate(currentDilemmaIndex - 1)}>Previous</Stamp>}
               {(showResults || currentAnswer === 'skip') && (
                 <Go onClick={handleNext} onward className="flex-1">
@@ -499,7 +512,6 @@ export default function HardChoices() {
                 </Go>
               )}
             </StickyTray>
-            <div ref={resultEndRef} className="scroll-mb-4" aria-hidden="true" />
 
             <div className={styles.below}>
               {hasVoted ? (

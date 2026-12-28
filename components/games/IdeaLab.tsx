@@ -348,7 +348,6 @@ export default function IdeaLab() {
     const savedSeenTools = parseFirstMixes(localStorage.getItem(SEEN_TOOLS_KEY))
     const savedDaily = parseDaily(localStorage.getItem(DAILY_KEY), dayKey(new Date()))
     const savedDailyTold = localStorage.getItem(DAILY_TOLD_KEY) === JSON.stringify(savedDaily.day)
-    // The site header is sticky, so the phone bench has to stop just below it.
     const headerHeight = document.querySelector('header')?.getBoundingClientRect().height
 
     queueMicrotask(() => {
@@ -937,9 +936,9 @@ export default function IdeaLab() {
           style={{ '--bench-top': `${stickyTop + 16}px`, '--bench-room': `calc(100vh - ${stickyTop + 32}px)` } as React.CSSProperties}
         >
           <div>
-            <div className={styles.panel}>
+            <div className={cn(styles.panel, styles.workbench)}>
               {/* Below the wide layout the bench and the current riddle sit at the top of the concepts and stay in view while scrolling. */}
-              <div className={styles.phoneBench} style={{ top: stickyTop }} data-testid="phone-bench">
+              <div className={styles.phoneBench} data-testid="phone-bench">
                 {renderEquation(true)}
                 {/* A fixed height, so a result never pushes the chip the player just tapped out from under their finger. */}
                 <div className={styles.benchRow}>

@@ -9,9 +9,7 @@ const NOTHING = 'nothing to use on the first screen'
  * Every page at the sizes phones and tablets really give it.
  * A fault is written "screen: rule". Known faults name the story that fixes them, and a fixed one has to leave the list.
  */
-const KNOWN_FAULTS: Record<string, Record<string, string>> = {
-  '/games/idea-lab': { [`phone on its side: ${NOTHING}`]: 'VGM-26' },
-}
+const KNOWN_FAULTS: Record<string, Record<string, string>> = {}
 
 const MIN_TEXT = 12
 const MIN_TARGET = 44

@@ -3,6 +3,7 @@ import path from 'node:path'
 import { test, expect, type Locator, type Page, type WebSocketRoute } from '@playwright/test'
 import { expectKeepsakeSaves } from './helpers/keepsake'
 import { expectOneGo } from './helpers/design'
+import { REAL_SCREENS } from './helpers/routes'
 
 /**
  * The Dilemma (Hard Choices): choose A or B (or let it pass) on 12 dilemmas,
@@ -614,3 +615,38 @@ test.describe('database reachable', () => {
     })
   }
 })
+
+for (const { name, width, height } of REAL_SCREENS.filter((screen) => screen.name === 'iPhone' || screen.name === 'phone on its side')) {
+  for (const side of ['A', 'B'] as const) {
+    test.describe(`answering ${side} on a real ${name}`, () => {
+      test.use({ viewport: { width, height }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' })
+
+      test('the choice, how others chose and the result are on screen together, every time', async ({ page }) => {
+        await databaseUp(page)
+        await failingRealtime(page)
+        await page.goto('/games/the-crossroads')
+        for (let n = 1; n <= DILEMMA_COUNT; n++) {
+          await expect(progress(page, n)).toBeVisible()
+          const pick = side === 'A' ? choiceA(page) : choiceB(page)
+          await expect(async () => {
+            if ((await pick.getAttribute('aria-pressed')) !== 'true') await pick.tap()
+            await expect(pick).toHaveAttribute('aria-pressed', 'true', { timeout: 500 })
+          }).toPass()
+          const card = pick.locator('xpath=ancestor::li[1]')
+          await expect(card.getByText(/% chose this/)).toBeVisible()
+          const next = page.locator('[data-sticky-action-bar]')
+          await expect(async () => {
+            const [chosen, result, tray] = [
+              (await card.boundingBox())!, (await page.getByText(/^You chose /).locator('xpath=..').boundingBox())!, (await next.boundingBox())!,
+            ]
+            expect(chosen.y, `dilemma ${n}: the choice`).toBeGreaterThanOrEqual(0)
+            expect(chosen.y + chosen.height, `dilemma ${n}: the choice`).toBeLessThanOrEqual(tray.y + 1)
+            expect(result.y, `dilemma ${n}: the result`).toBeGreaterThanOrEqual(0)
+            expect(result.y + result.height, `dilemma ${n}: the result`).toBeLessThanOrEqual(tray.y + 1)
+          }).toPass({ timeout: 3000 })
+          await next.getByRole('button', { name: n === DILEMMA_COUNT ? 'Finish' : 'Next Dilemma' }).tap()
+        }
+      })
+    })
+  }
+}

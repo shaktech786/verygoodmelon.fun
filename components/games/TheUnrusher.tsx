@@ -624,12 +624,12 @@ export default function TheUnrusher() {
         : 'Soften your gaze and let it rest low. The screen will change when the minute is over.'
 
     return (
-      <div className="mx-auto w-full max-w-[var(--w-prose)]">
-        <div ref={cardRef} className={cn('grid gap-4 py-4 sm:py-6', compact && !showReward && 'gap-3 py-2 sm:gap-4 sm:py-6', !compact && !showReward && 'min-h-[420px] content-center')}>
+      <div className={cn(styles.momentWrap, 'mx-auto w-full max-w-[var(--w-prose)]')}>
+        <div ref={cardRef} className={cn(styles.moment, 'grid gap-4 py-4 sm:py-6', compact && !showReward && 'gap-3 py-2 sm:gap-4 sm:py-6', !showReward && styles.momentOpen, !compact && !showReward && 'min-h-[420px] content-center')}>
           {!showReward ? (
             <>
               {(currentTask.id === 'reflect' || currentTask.id === 'appreciate' || currentTask.id === 'look') && (
-                <MomentIcon id={currentTask.id} className={cn('mx-auto size-20', !still && styles.pulse)} />
+                <MomentIcon id={currentTask.id} className={cn(styles.momentIcon, 'mx-auto size-20', !still && styles.pulse)} />
               )}
 
               <h2 ref={headingRef} tabIndex={-1} className="sp-h2 focus:outline-none">
@@ -648,14 +648,14 @@ export default function TheUnrusher() {
               </p>
 
               {currentTask.id === 'watch' && (
-                <div>
+                <div className={styles.piece}>
                   <SeedField settled={settledSeeds} fadeFrom={0} still={still} className="h-32 sm:h-56" />
                   <p className="mt-2 min-h-6 text-small text-ink-soft">{stirred ? 'The seeds wait while you move.' : ''}</p>
                 </div>
               )}
 
               {currentTask.id === 'listen' && (
-                <div className="relative flex h-40 items-center justify-center" role="img" aria-label="Quiet sound ripples">
+                <div className={cn(styles.piece, 'relative flex h-40 items-center justify-center')} role="img" aria-label="Quiet sound ripples">
                   {!still && (
                     <>
                       <div className={cn(styles.ripple, 'size-16')} style={{ animationDuration: '4s' }} />
@@ -668,13 +668,13 @@ export default function TheUnrusher() {
               )}
 
               {currentTask.id === 'listen' && canBuzz && !soundOn && (
-                <div>
+                <div className={styles.buzz}>
                   <WordChip label="Buzz when it ends" pressed={buzzAtEnd} onToggle={() => setBuzzAtEnd((on) => !on)} />
                 </div>
               )}
 
               {currentTask.id === 'look' && (
-                <label className="sp-field">
+                <label className={cn(styles.piece, 'sp-field')}>
                   <span className="sp-field__label">What are you looking at? Naming it is optional.</span>
                   <input
                     type="text"
@@ -691,7 +691,7 @@ export default function TheUnrusher() {
               )}
 
               {currentTask.id === 'reflect' && (
-                <div className="grid gap-3">
+                <div className={cn(styles.piece, 'grid gap-3')}>
                   <p className="text-small text-ink-soft">Tap any words that fit. None is fine too.</p>
                   {[
                     { label: 'In your body', words: BODY_WORDS },
@@ -712,7 +712,7 @@ export default function TheUnrusher() {
               )}
 
               {currentTask.id === 'appreciate' && (
-                <div className="grid gap-3">
+                <div className={cn(styles.piece, 'grid gap-3')}>
                   <p className="text-small text-ink-soft">
                     Write them down if you like. They stay on this device, and only until midnight.
                   </p>
@@ -743,46 +743,48 @@ export default function TheUnrusher() {
                 </p>
               )}
 
-              {/* Progress is a flower slowly opening, with no numbers; a screen reader can ask how far along it is, and is never told. */}
-              <div className="flex flex-wrap items-center gap-3">
-                <MomentBloom progress={progress} still={still} />
-                {compact && (
+              <div className={styles.foot}>
+                {/* Progress is a flower slowly opening, with no numbers; a screen reader can ask how far along it is, and is never told. */}
+                <div className="flex flex-wrap items-center gap-3">
+                  <MomentBloom progress={progress} still={still} />
+                  {compact && (
+                    timeUp ? (
+                      <Go onClick={() => finishMoment(currentTask)}>Done</Go>
+                    ) : (
+                      <QuietButton onClick={resetTask}>Leave early</QuietButton>
+                    )
+                  )}
+                </div>
+
+                {!compact && (
                   timeUp ? (
-                    <Go onClick={() => finishMoment(currentTask)}>Done</Go>
+                    <>
+                      <p className="text-small text-ink-soft" role="status">
+                        That was the whole time. Finish your thought, then press Done.
+                      </p>
+                      <div>
+                        <Go onClick={() => finishMoment(currentTask)}>Done</Go>
+                      </div>
+                    </>
                   ) : (
-                    <QuietButton onClick={resetTask}>Leave early</QuietButton>
+                    <>
+                      <p className="min-h-6 text-small text-ink-soft">
+                        {writingPaused ? 'The time waits while you write.' : 'No rush. Just be here.'}
+                      </p>
+                      <div>
+                        <QuietButton onClick={resetTask}>Leave early</QuietButton>
+                      </div>
+                    </>
                   )
                 )}
               </div>
-
-              {!compact && (
-                timeUp ? (
-                  <>
-                    <p className="text-small text-ink-soft" role="status">
-                      That was the whole time. Finish your thought, then press Done.
-                    </p>
-                    <div>
-                      <Go onClick={() => finishMoment(currentTask)}>Done</Go>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <p className="min-h-6 text-small text-ink-soft">
-                      {writingPaused ? 'The time waits while you write.' : 'No rush. Just be here.'}
-                    </p>
-                    <div>
-                      <QuietButton onClick={resetTask}>Leave early</QuietButton>
-                    </div>
-                  </>
-                )
-              )}
             </>
           ) : (
             <>
               {currentTask.id === 'watch' ? (
                 <SeedField settled={SEED_COUNT} fadeFrom={SEED_COUNT - 1} still={still} registered className="h-28 w-full max-w-xs" />
               ) : (
-                <MomentIcon id={currentTask.id} className="size-16" />
+                <MomentIcon id={currentTask.id} className={cn(styles.momentIcon, 'size-16')} />
               )}
               <h2 ref={headingRef} tabIndex={-1} className="sp-h2 focus:outline-none">
                 Moment savored

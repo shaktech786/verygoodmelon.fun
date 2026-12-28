@@ -28,7 +28,7 @@ export function StickyTray({ children, className, pinned = true, ref }: StickyTr
     if (!pinned || !row) return
     const root = document.documentElement
     const observer = new ResizeObserver(() => root.style.setProperty('--tray-room', `${row.offsetHeight + 12}px`))
-    observer.observe(row)
+    observer.observe(row, { box: 'border-box' })
     return () => {
       observer.disconnect()
       root.style.removeProperty('--tray-room')

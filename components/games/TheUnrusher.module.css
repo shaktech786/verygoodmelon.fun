@@ -190,3 +190,76 @@
     opacity: 0;
   }
 }
+
+.foot {
+  display: contents;
+}
+
+/* A phone with the browser's bars showing: the drawing steps aside, so the moment and the way out share one screen */
+@media (max-width: 639px) and (max-height: 700px), (max-height: 500px) {
+  .momentIcon {
+    display: none;
+  }
+
+  .moment {
+    padding-block: var(--s-2);
+  }
+
+  .momentOpen {
+    gap: var(--s-3);
+  }
+
+  /* The flower stands beside the words and the way out, not above them */
+  .foot {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--s-3);
+  }
+
+  .foot > :first-child {
+    grid-row: 1 / span 2;
+  }
+
+  .foot > :only-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* On its side: the words on the left, the thing itself on the right */
+@media (min-width: 640px) and (max-height: 500px) {
+  .momentWrap {
+    max-width: none;
+  }
+
+  .moment {
+    gap: var(--s-2);
+    padding-block: var(--s-1);
+  }
+
+  .momentOpen {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: var(--s-2) var(--s-5);
+    min-height: 0;
+  }
+
+  .momentOpen > * {
+    grid-column: 1;
+  }
+
+  .momentOpen > .piece {
+    grid-column: 2;
+    grid-row: 1 / span 9;
+    align-self: center;
+  }
+
+  .momentOpen > .piece:has(+ .buzz) {
+    grid-row: 1 / span 3;
+  }
+
+  .momentOpen > .buzz {
+    grid-column: 2;
+    grid-row: 4;
+    justify-self: center;
+  }
+}

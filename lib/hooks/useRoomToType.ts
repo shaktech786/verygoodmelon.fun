@@ -35,8 +35,9 @@ export function useRoomToType(row: RefObject<HTMLElement | null>, active = true)
       const top = viewport.offsetTop + GAP
       const bottom = viewport.offsetTop + viewport.height
       const together = rowBottom >= box.bottom && rowBottom - box.top <= bottom - top
+      // Safari drops the part of a pixel it is asked to scroll, so distances are rounded up
       const last = together ? rowBottom : box.bottom + GAP + (pinned ? end.offsetHeight : 0)
-      if (last > bottom) window.scrollBy({ top: last - bottom, behavior: 'instant' })
+      if (last > bottom) window.scrollBy({ top: Math.ceil(last - bottom), behavior: 'instant' })
       else if (box.top < top) window.scrollBy({ top: box.top - top, behavior: 'instant' })
     }
 

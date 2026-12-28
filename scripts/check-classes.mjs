@@ -50,7 +50,7 @@ const WORDS = new Set([
 ])
 // Words that read like utilities and are not classes: a DOM event, a CSS value in a style string, prose, an element id.
 const NOT_CLASSES = new Set([
-  '!container', 'blur', 'content-page', 'ease-in-out', 'fill-box', 'left-aligned', 'right-hand', 'self-harm', 'self-hosted', 'shadow',
+  '!container', 'blur', 'border-box', 'content-page', 'ease-in-out', 'fill-box', 'left-aligned', 'right-hand', 'self-harm', 'self-hosted', 'shadow',
   // Words in game text and data files, and an inline style in an email template
   'display:inline-block', 'right-or-close', 'rounded', 'self-acceptance', 'self-compassion', 'self-defense', 'self-governing',
   'self-portrait', 'self-portraits', 'text-size',
