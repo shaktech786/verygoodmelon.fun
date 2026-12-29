@@ -61,7 +61,8 @@ async function seed(page: Page, values: Record<string, unknown>) {
 const asDiscoveries = (names: string[]) =>
   names.map(name => ({ id: name.toLowerCase(), name, emoji: '✨', description: `${name}, found earlier.` }))
 
-const concept = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+/** A concept's chip, named by the words on it: the idea, then "gold" and "first" or "early" when it carries them. */
+const concept = (page: Page, name: string) => page.getByRole('button', { name: new RegExp(`^${name}( gold)?( first| early)?$`) })
 // The lab's own live region; the letter's keepsake has a quiet status line of its own
 const announcement = (page: Page) => page.locator('div[role="status"].sr-only')
 const BASE_CONCEPTS = 16
@@ -798,7 +799,7 @@ async function mockTools(page: Page, { refuse = [], firsts = [] }: { refuse?: st
 
 const NINE_IDEAS = ['Grief', 'Legacy', 'Wisdom', 'Vertigo', 'Denial', 'Mortality', 'Anxiety', 'Trust', 'Empathy']
 const tools = (page: Page) => page.getByRole('group', { name: 'Tools' })
-const tool = (page: Page, name: string) => tools(page).getByRole('button', { name: `${name} tool` })
+const tool = (page: Page, name: string) => tools(page).getByRole('button', { name: new RegExp(`^${name}( new)? tool$`) })
 
 test.describe('tools', () => {
   test('a new player sees no tools, then one quiet line, and Distill arrives with the tenth idea', async ({ page }) => {
@@ -1636,7 +1637,7 @@ for (const { name, width, height } of REAL_SCREENS.filter((screen) => screen.wid
       await expect(concept(page, 'Spring')).toBeVisible()
       for (const chip of (await owned(page).all()).slice(0, 33)) {
         await chip.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
-        const idea = (await chip.getAttribute('aria-label'))!
+        const idea = (await chip.locator('span:not([aria-hidden])').first().textContent())!
         await chip.tap()
         await expect(bench).toContainText(idea)
         const [benchBox, chipBox] = [(await bench.boundingBox())!, (await chip.boundingBox())!]

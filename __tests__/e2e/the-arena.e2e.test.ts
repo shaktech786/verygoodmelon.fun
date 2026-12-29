@@ -465,7 +465,7 @@ test.describe('The Arena', () => {
   test('a ready-made pairing keeps its two card pictures on the stage, and its closing gives a keepsake of them and the question', async ({ page }) => {
     await mockDebate(page)
     await openArena(page)
-    await page.getByRole('button', { name: /^The Moon and The Sun:/ }).click()
+    await page.getByRole('button', { name: /^The Moon & The Sun / }).click()
     await turnByTurn(page).uncheck()
     await page.getByRole('button', { name: 'Begin' }).click()
 
@@ -510,7 +510,7 @@ test.describe('The Arena', () => {
     await expect(cards.last()).toHaveText(/Write your own/)
     await expect(deck.locator('[aria-pressed="true"]')).toHaveCount(0)
 
-    const pairing = deck.getByRole('button', { name: /^Jane Austen and Sherlock Holmes/ })
+    const pairing = deck.getByRole('button', { name: /^Jane Austen & Sherlock Holmes/ })
     await pairing.click()
     await expect(pairing).toHaveAttribute('aria-pressed', 'true')
     await expect(deck.locator('[aria-pressed="true"]')).toHaveCount(1)
@@ -543,7 +543,7 @@ test.describe('The Arena', () => {
     await expect(page.getByLabel('Topic')).toHaveValue('')
     await expect(page.getByRole('button', { name: 'Begin' })).toBeDisabled()
 
-    await deck.getByRole('button', { name: /^The Moon and The Sun/ }).click()
+    await deck.getByRole('button', { name: /^The Moon & The Sun/ }).click()
     await turnByTurn(page).uncheck()
     await page.getByRole('button', { name: 'Begin' }).click()
     await expect(closing(page)).toBeVisible()

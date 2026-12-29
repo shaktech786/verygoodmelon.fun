@@ -696,7 +696,7 @@ Links are **never flesh**. Today's `text-accent` links in About and Legal are ch
 4. The **title** in Bricolage 700, 22–24 px.
 5. The **hook** in 16 px `--ink-soft`, at most 2 lines with clamp fallback to wrapping (never truncated for screen readers).
 
-The whole packet is one `<a>`. Its accessible name is the title, and `aria-describedby` points to the hook. This replaces today's long `aria-label`, which hid the visible text from voice-control users.
+The whole packet is one `<a>`. Its accessible name is the words printed on it, in reading order (the shelf tab where there is one, the title, the hook), with no `aria-label` or `aria-labelledby`, so a voice-control user can say what they see (WCAG 2.5.3).
 
 **States:**
 

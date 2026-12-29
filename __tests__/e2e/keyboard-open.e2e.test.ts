@@ -214,7 +214,7 @@ for (const size of PLAY_SIZES) {
       await clear(page, 'sealed')
       await page.clock.setSystemTime(new Date('2026-11-29T10:00:00'))
       await page.reload()
-      await page.getByRole('button', { name: /Ready to open/ }).tap()
+      await page.getByRole('button', { name: /^Ready sealed/ }).tap()
       await clear(page, 'ready to open')
       await button(page, 'Open it').tap()
       await page.getByRole('radio', { name: 'It happened', exact: true }).locator('..').tap()

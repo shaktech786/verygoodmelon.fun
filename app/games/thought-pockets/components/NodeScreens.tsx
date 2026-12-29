@@ -90,7 +90,7 @@ function DeckPicker({ run }: { run: RunState }) {
               key={card.uid}
               card={shown}
               size="compact"
-              label={`${text.verb} ${resolveCard(card).name}${upgrading ? `, becoming ${shown.name}` : ''}`}
+              action={upgrading ? `Improve ${resolveCard(card).name}` : `${text.verb} this card`}
               onActivate={() => act((r) => pickCard(r, card.uid))}
             />
           )
@@ -254,7 +254,7 @@ export function RewardScreen({ run }: { run: RunState }) {
                 key={cardId}
                 card={getCardDef(cardId)}
                 disabled={reward.cardTaken}
-                label={`Take ${getCardDef(cardId).name}`}
+                action="Take this card"
                 fits={fitsLabel(cardId, run)}
                 onActivate={() => act((r) => takeCard(r, cardId))}
               />
@@ -316,7 +316,7 @@ export function ShopScreen({ run }: { run: RunState }) {
               <CardFace
                 card={def}
                 disabled={item.sold || run.gold < item.price}
-                label={item.sold ? `${def.name}, sold` : `Buy ${def.name} for ${item.price} gold`}
+                action={item.sold ? 'Sold' : `Buy for ${item.price} gold`}
                 fits={item.sold ? null : fitsLabel(item.cardId, run)}
                 onActivate={() => act((r) => buyCard(r, i))}
               />
@@ -428,7 +428,7 @@ export function EventScreen({ run }: { run: RunState }) {
                       <CardFace
                         key={cardId}
                         card={getCardDef(cardId)}
-                        label={`${choice.label}: take ${getCardDef(cardId).name}`}
+                        action={`${choice.label}: take this card`}
                         fits={fitsLabel(cardId, run)}
                         disabled={!available}
                         onActivate={() => act((r) => chooseEvent(r, choice.id, cardId))}

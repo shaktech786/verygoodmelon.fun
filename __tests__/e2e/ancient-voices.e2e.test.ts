@@ -192,7 +192,7 @@ test('the player can type the next message while a reply is still being spoken',
   })
   await stubChat(page)
   await openGame(page)
-  await fromMenu(page, 'Turn on thinker voice')
+  await fromMenu(page, 'Voice off')
 
   await send(page, 'Hello')
   await expect(bubbles(page).nth(2)).toContainText('Reply 1')
@@ -345,7 +345,7 @@ test('the voice starts off, speaks only once chosen, and the portrait can be hid
   await openGame(page)
 
   await menuButton(page).click()
-  const voiceOn = page.getByRole('button', { name: 'Turn on thinker voice' })
+  const voiceOn = page.getByRole('button', { name: 'Voice off' })
   await expect(voiceOn).toHaveAttribute('aria-pressed', 'false')
   await expect(voiceOn).toContainText('Voice off')
 
@@ -353,26 +353,26 @@ test('the voice starts off, speaks only once chosen, and the portrait can be hid
   await expect(bubbles(page).nth(2)).toContainText('Reply 1')
   expect(await spoken(page)).toEqual([])
 
-  await fromMenu(page, 'Turn on thinker voice')
+  await fromMenu(page, 'Voice off')
   // A toggle leaves the menu open, so its new state can be read straight away.
-  const voiceOff = page.getByRole('button', { name: 'Turn off thinker voice' })
+  const voiceOff = page.getByRole('button', { name: 'Voice on' })
   await expect(voiceOff).toHaveAttribute('aria-pressed', 'true')
   await send(page, 'Out loud')
   await expect.poll(() => spoken(page)).toContain('Reply 2: let us think about "Out loud".')
 
-  await fromMenu(page, 'Turn off thinker voice')
+  await fromMenu(page, 'Voice on')
   await page.evaluate(() => { (window as unknown as { __spoken: string[] }).__spoken.length = 0 })
 
   const portrait = page.locator('img[src$="socrates.webp"]').first()
   await expect(portrait).toBeVisible()
-  await fromMenu(page, 'Hide portrait')
+  await fromMenu(page, 'Portrait on')
   await expect(portrait).toHaveCount(0)
   await expect(page.getByTestId('portrait-hidden')).toBeVisible()
   await send(page, 'Still softly')
   await expect(bubbles(page).nth(6)).toContainText('Reply 3')
   expect(await spoken(page)).toEqual([])
 
-  await fromMenu(page, 'Show portrait')
+  await fromMenu(page, 'Portrait off')
   await expect(page.getByTestId('portrait-hidden')).toHaveCount(0)
 })
 
@@ -381,7 +381,7 @@ test('without speech input in the browser, Speak explains that typing still work
   await stubChat(page)
   await openGame(page)
 
-  await page.getByRole('button', { name: 'Start voice input' }).click()
+  await page.getByRole('button', { name: 'Speak your message' }).click()
   await expect(page.getByText('Speaking is not available here, so please type your message instead.')).toBeVisible()
   await expect(page.getByText('Listening...')).toHaveCount(0)
   await expect(input(page)).toBeEnabled()
@@ -651,11 +651,11 @@ test.describe('on a phone', () => {
     await stubChat(page)
     await openGame(page)
 
-    await expect(page.getByRole('button', { name: 'Start voice input' })).toBeInViewport()
+    await expect(page.getByRole('button', { name: 'Speak your message' })).toBeInViewport()
     // The one menu names itself in visible words, not only an icon, and every control in it fits on screen.
     await expect(menuButton(page).getByText('Menu')).toBeVisible()
     await menuButton(page).click()
-    for (const name of ['Choose who to talk with', 'Turn on thinker voice', 'Hide portrait', 'Kept lines', 'Say goodbye']) {
+    for (const name of ['Choose who to talk with', 'Voice off', 'Portrait on', 'Kept lines', 'Say goodbye']) {
       await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1 })
     }
     await menuButton(page).click()

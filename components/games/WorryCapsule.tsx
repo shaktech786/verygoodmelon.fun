@@ -430,21 +430,19 @@ export default function WorryCapsule() {
             {waiting.map((capsule) => {
               const ready = capsuleStatus(capsule, nowDate) === 'ready'
               const place = sameDay.get(capsule.id)
-              const sealedOn = `${sealedDay(capsule, today)}${place && place.of > 1 ? `, the ${placeInDay(place.position)}` : ''}`
               return (
                 <li key={capsule.id} className={styles.jarItem}>
                   <button
                     type="button"
                     onClick={() => go({ kind: 'capsule', id: capsule.id })}
-                    aria-label={ready ? `Ready to open, sealed ${sealedOn}` : `Opens ${formatDay(capsule.opensOn, today)}, sealed ${sealedOn}`}
                     className={styles.jarButton}
                   >
                     <Jar scene={ready ? 'ready' : 'sealed'} motion={false} plank={false} className="mx-auto h-[4.5rem] w-20 sm:h-[5.4rem] sm:w-24" />
                     <span className={cn('block', ready && styles.jarReady)}>
                       {ready ? 'Ready' : `Opens ${formatDay(capsule.opensOn, today, 'short')}`}
-                    </span>
+                    </span>{' '}
                     <span className={styles.jarSoft}>
-                      sealed {sealedDay(capsule, today, 'short')}
+                      sealed {sealedDay(capsule, today, 'short')}{' '}
                       {/* The words stay sealed until it opens, so jars from one day are told apart by their order alone */}
                       {place && place.of > 1 && <span className="block">{placeInDay(place.position)}</span>}
                     </span>

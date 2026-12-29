@@ -20,6 +20,7 @@ export const WALK_STRETCH = { 1: 'Early in the walk', 2: 'Deep in the walk', 3: 
 /** What the problem at the end of a Short walk adds, stated from the same constants the engine uses. */
 export const SHORT_WALK_BOSS_TEXT = `It ends the Short walk, so it holds nothing back: its attacks +${SHORT_WALK_BOSS.attack} and ${Math.round((SHORT_WALK_BOSS.health - 1) * 100)}% more Resolve.`
 
+const BOSS_CAPTION = 'Boss: one of two'
 const WIDTH = 520
 const ROW_HEIGHT = 92
 const TOP = 46
@@ -92,7 +93,9 @@ export function MapScreen({ run }: { run: RunState }) {
   const nodeLabel = (node: MapNode, state: string, past: boolean) => {
     const own = warningsFor(node)
     const choose = node.type === 'boss' && openIds.has(node.id) ? '. Choose which problem below the map' : ''
-    return `Step ${node.row + 1}: ${name(node)}, ${state}${past ? '' : leadsTo(node)}${own.map((w) => `. ${warningText(w)}`).join('')}${choose}`
+    // The boss reads as it is captioned on the map, then who it is
+    const shown = node.type === 'boss' ? `${BOSS_CAPTION}, ${bossName}` : name(node)
+    return `Step ${node.row + 1}: ${shown}, ${state}${past ? '' : leadsTo(node)}${own.map((w) => `. ${warningText(w)}`).join('')}${choose}`
   }
 
   return (
@@ -179,7 +182,7 @@ export function MapScreen({ run }: { run: RunState }) {
                     )}
                   </button>
                   <span className={`mt-0.5 whitespace-nowrap bg-[var(--tp-ink-2)] px-0.5 text-[0.75rem] leading-tight sm:text-meta ${available ? 'font-semibold text-[var(--tp-text)]' : 'text-[var(--tp-muted)]'}`} aria-hidden="true">
-                    {node.type === 'boss' ? 'Boss: one of two' : NODE_LABELS[node.type]}
+                    {node.type === 'boss' ? BOSS_CAPTION : NODE_LABELS[node.type]}
                   </span>
                   {isFight(node) && node.enemyId && (
                     <span className="max-w-[6rem] text-center text-[0.75rem] leading-[1.15] text-[var(--tp-text)] sm:max-w-[8rem]" aria-hidden="true" data-testid="node-bias">

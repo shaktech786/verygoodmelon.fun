@@ -80,7 +80,6 @@ export function PairingDeck({ selected, onPick, onWriteOwn }: PairingDeckProps) 
             type="button"
             data-deck-card
             aria-pressed={chosen}
-            aria-label={`${pairing.first} and ${pairing.second}: ${pairing.topic}`}
             onClick={() => onPick(index)}
             className={styles.card}
           >
@@ -89,10 +88,10 @@ export function PairingDeck({ selected, onPick, onWriteOwn }: PairingDeckProps) 
               <span className="font-bold text-meta">&amp;</span>
               <Emblem id={pairing.emblems[1]} color={VOICE.b} />
             </span>
-            <span className={styles.cardWords} aria-hidden="true">
+            <span className={styles.cardWords}>
               <span className={styles.cardNames}>
                 {pairing.first} &amp; {pairing.second}
-              </span>
+              </span>{' '}
               <span className={styles.cardTopic}>{pairing.topic}</span>
             </span>
             {chosen && <Chosen />}
@@ -119,7 +118,7 @@ export function PairingDeck({ selected, onPick, onWriteOwn }: PairingDeckProps) 
 /** The chosen card's stamp: a tick and the word, so a magnified view never has to guess from colour. */
 function Chosen() {
   return (
-    <span className={styles.chosenMark} aria-hidden="true">
+    <span className={styles.chosenMark}>
       <Icon name="done" size={12} />
       Chosen
     </span>

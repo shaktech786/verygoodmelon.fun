@@ -989,13 +989,13 @@ export default function IdeaLab() {
                             onClick={() => pickTool(tool)}
                             aria-disabled={isCombining}
                             aria-pressed={isSelected}
-                            aria-label={`${tool.name} tool`}
                             className={cn(styles.chip, styles.chipTool, isSelected && styles.chipChosen, isCombining && styles.chipBusy)}
                           >
                             {isSelected && <Icon name="done" size={12} className={styles.tick} />}
                             <span aria-hidden="true">{tool.emoji}</span>
-                            <span>{tool.name}</span>
-                            {tool === freshTool && <span className={styles.chipFindWord} aria-hidden="true">new</span>}
+                            <span>{tool.name}</span>{' '}
+                            {tool === freshTool && <span className={styles.chipFindWord}>new</span>}
+                            <span className="sr-only"> tool</span>
                           </button>
                         )
                       })}
@@ -1042,14 +1042,13 @@ export default function IdeaLab() {
                           concept.id === newConceptId && styles.chipNew,
                           isCombining && styles.chipBusy,
                         )}
-                        aria-label={concept.name}
                         aria-pressed={isSelected}
                       >
                         {isSelected && <Icon name="done" size={12} className={styles.tick} />}
                         <span aria-hidden="true">{concept.emoji}</span>
-                        <span>{concept.name}</span>
-                        {gold && <span className={styles.chipGoldWord} aria-hidden="true">gold</span>}
-                        {findWord && <span className={cn(styles.chipFindWord, tier === 'early' && styles.chipEarlyWord)} aria-hidden="true">{findWord}</span>}
+                        <span>{concept.name}</span>{' '}
+                        {gold && <span className={styles.chipGoldWord}>gold</span>}{' '}
+                        {findWord && <span className={cn(styles.chipFindWord, tier === 'early' && styles.chipEarlyWord)}>{findWord}</span>}
                       </button>
                     )
                   })}

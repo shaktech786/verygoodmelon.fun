@@ -244,7 +244,7 @@ test.describe('The Philosopher', () => {
     await load(page, event.run)
     await page.locator('button[data-available]').and(page.getByTestId('node-event')).first().click()
     await expect(page.getByTestId('screen-event')).toBeVisible()
-    const choice = page.locator('[data-testid^=choice-]:not([disabled]), button[aria-label^="Sit in the front row"]').first()
+    const choice = page.locator('[data-testid^=choice-]:not([disabled])').or(page.getByRole('button', { name: /Sit in the front row: take this card$/ })).first()
     await choice.click()
     if (await page.getByTestId('deck-picker').isVisible()) await page.getByTestId('deck-picker').locator(':scope > button').first().click()
     await page.getByTestId('continue').click()
@@ -676,7 +676,7 @@ test.describe('The Philosopher', () => {
     await load(page, { ...saved, reward: { ...(saved.reward as NonNullable<RunState['reward']>), cardChoices: ['statistic', 'reductio', 'anecdote'] } })
     const choices = page.getByTestId('card-choices')
     await expect(choices.getByTestId('card-school')).toHaveText(['Empiricist', 'Rationalist · Rare'])
-    await expect(choices.getByRole('button', { name: 'Take Reductio' })).toBeEnabled()
+    await expect(choices.getByRole('button', { name: /Reductio.*Take this card$/ })).toBeEnabled()
   })
 
   test('a run saved by version 4 still loads mid-battle and plays on', async ({ page }) => {
@@ -1107,7 +1107,7 @@ test.describe('The Philosopher', () => {
     const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) as string).state.run as RunState, RUN_KEY)
     await load(page, { ...saved, reward: { ...(saved.reward as NonNullable<RunState['reward']>), cardChoices: ['burden_of_proof', 'statistic', 'smoking_gun'], cardTaken: false } })
     await expect(page.getByTestId('card-choices').getByTestId('card-fits')).toHaveText(['Fits your Cash Value'])
-    await expect(page.getByRole('button', { name: /Take Burden of Proof\. Fits your Cash Value/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: /Burden of Proof.*Fits your Cash Value.*Take this card$/ })).toBeVisible()
   })
 
   test('the Short walk’s last reward names the problem, and the walk ends with its best argument, copied as text only on request', async ({ page, context }) => {

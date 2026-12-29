@@ -1242,7 +1242,7 @@ export default function BreathingPatterns() {
                 {chosen && (
                   <>
                     <Icon name="done" className={styles.doneMark} />
-                    <span className={styles.chosenWord} aria-hidden="true">Chosen</span>
+                    <span className={styles.chosenWord}>Chosen</span>
                   </>
                 )}
               </button>

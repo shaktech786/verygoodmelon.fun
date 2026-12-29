@@ -41,7 +41,8 @@ interface CardFaceProps {
   disabled?: boolean
   /** In the hand, a phone shows a few words per effect so five cards and the intent fit on one screen. */
   size?: 'hand' | 'full' | 'compact'
-  label?: string
+  /** What pressing the card does, when that is not simply playing it: "Take this card". Read after the card's own words. */
+  action?: string
   /** On an offered card: what it fits in the deck you have, "Fits your Cash Value". */
   fits?: string | null
   onActivate?: () => void
@@ -49,7 +50,7 @@ interface CardFaceProps {
 }
 
 /** A card as a note card: type band with glyph and word, cost in Focus, the full rules text. */
-export function CardFace({ card, freeNote, hotkey, disabled, size = 'full', label, fits, onActivate, onInspect }: CardFaceProps) {
+export function CardFace({ card, freeNote, hotkey, disabled, size = 'full', action, fits, onActivate, onInspect }: CardFaceProps) {
   const timer = useRef<number | null>(null)
   const longPressed = useRef(false)
   const lines = describeCard(card)
@@ -92,10 +93,6 @@ export function CardFace({ card, freeNote, hotkey, disabled, size = 'full', labe
       onFocus={onInspect}
       onMouseEnter={onInspect}
       aria-disabled={disabled || undefined}
-      aria-label={`${
-        label ??
-        `${card.name}. ${TYPE_LABELS[card.type]}${school ? `, ${school} card` : ''}${card.rarity === 'rare' ? ', rare' : ''}${unplayable ? '' : `, costs ${card.cost} Focus${freeNote ? `, ${freeNote.toLowerCase()}` : ''}`}. ${lines.join(' ')}`
-      }${fits ? `. ${fits}` : ''}`}
       className={`relative flex flex-col overflow-hidden rounded-stamp border-2 bg-[var(--tp-paper)] text-left text-[var(--tp-paper-ink)] tp-edge focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--tp-focus)] ${
  hand
           ? 'w-full min-h-[5.75rem] sm:w-36 sm:min-h-[9.75rem]'
@@ -115,9 +112,9 @@ export function CardFace({ card, freeNote, hotkey, disabled, size = 'full', labe
           <span
             className={`flex items-center justify-center rounded-stamp border-2 text-meta font-bold sm:h-6 sm:min-w-6 sm:px-1 ${hand ? 'h-5 min-w-5' : 'h-6 min-w-6 px-1'}`}
             style={{ borderColor: color }}
-            aria-hidden="true"
           >
             {card.cost}
+            <span className="sr-only"> Focus</span>
           </span>
         )}
       </span>
@@ -125,26 +122,25 @@ export function CardFace({ card, freeNote, hotkey, disabled, size = 'full', labe
         {card.name}
       </span>
       {!hand && (school || card.rarity === 'rare') && (
-        <span className="px-1.5 text-[0.75rem] font-semibold text-[var(--tp-paper-muted)] sm:px-2" aria-hidden="true" data-testid="card-school">
+        <span className="px-1.5 text-[0.75rem] font-semibold text-[var(--tp-paper-muted)] sm:px-2" data-testid="card-school">
           {[school, card.rarity === 'rare' ? 'Rare' : null].filter(Boolean).join(' · ')}
         </span>
       )}
       {fits && (
         <span
           className="mx-1.5 mt-1 self-start rounded-stamp border border-[var(--tp-good)] px-1 text-[0.75rem] font-semibold leading-tight text-[var(--tp-good)] sm:mx-2"
-          aria-hidden="true"
           data-testid="card-fits"
         >
           {fits}
         </span>
       )}
       {freeNote && (
-        <span className="mx-1.5 mt-1 self-start rounded-stamp bg-[var(--tp-mark)] px-1 text-[0.75rem] font-semibold text-[var(--tp-on-mark)] sm:mx-2" aria-hidden="true">
+        <span className="mx-1.5 mt-1 self-start rounded-stamp bg-[var(--tp-mark)] px-1 text-[0.75rem] font-semibold text-[var(--tp-on-mark)] sm:mx-2">
           {freeNote}
         </span>
       )}
       {hand && (
-        <span className="flex-1 px-1.5 pb-1 pt-0.5 text-[0.75rem] font-semibold leading-snug sm:hidden" aria-hidden="true">
+        <span className="flex-1 px-1.5 pb-1 pt-0.5 text-[0.75rem] font-semibold leading-snug sm:hidden">
           {summary.join(' · ')}
         </span>
       )}
@@ -161,6 +157,7 @@ export function CardFace({ card, freeNote, hotkey, disabled, size = 'full', labe
           {hotkey}
         </span>
       )}
+      {action && <span className="sr-only">{action}</span>}
     </button>
   )
 }

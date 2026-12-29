@@ -148,7 +148,7 @@ describe('TimelessMinds', () => {
   it('starts with the voice off until the player chooses it', async () => {
     await renderRoom()
     await userEvent.click(await screen.findByRole('button', { name: 'Menu' }))
-    const voice = screen.getByRole('button', { name: 'Turn on thinker voice' })
+    const voice = screen.getByRole('button', { name: 'Voice off' })
     expect(voice).toHaveAttribute('aria-pressed', 'false')
   })
 

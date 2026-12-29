@@ -445,7 +445,6 @@ export default function HardChoices() {
                         ref={index === 0 ? firstChoiceRef : undefined}
                         onClick={() => handleChoice(id)}
                         aria-disabled={hasVoted}
-                        aria-label={`Choice ${id}: ${choice.text}`}
                         aria-pressed={selected}
                         aria-describedby={showResults ? perspectiveId : undefined}
                         className={cn(styles.pick, hasVoted && styles.pickDone)}
@@ -454,7 +453,8 @@ export default function HardChoices() {
                           {selected ? <Icon name="done" size={12} /> : id}
                         </span>
                         <span className={styles.pickText}>
-                          {choice.text}
+                          <span className="sr-only">Choice {id}: </span>
+                          {choice.text}{' '}
                           {selected && <span className={styles.chosenWord}>Your choice</span>}
                         </span>
                       </button>

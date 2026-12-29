@@ -66,21 +66,17 @@ interface PacketProps {
   shelfTab?: boolean
 }
 
-/** A game as a seed packet: two-ink print, flap line, title and hook. The whole packet is one link. */
+/** A game as a seed packet: two-ink print, flap line, title and hook. The whole packet is one link, named by the words printed on it. */
 export function Packet({ game, order, size = 'rack', shelfTab = false }: PacketProps) {
-  const titleId = useId()
-  const hookId = useId()
   const shelf = SHELF_STYLE[game.category]
   return (
     <NextLink
       href={`/games/${game.slug}`}
       className={cn('sp-packet', `sp-packet--${size}`)}
       style={{ ['--tilt-base' as string]: `${TILTS[order % TILTS.length]}deg`, ['--shelf-ink' as string]: `var(--${shelf.ink})` }}
-      aria-labelledby={titleId}
-      aria-describedby={hookId}
     >
       {shelfTab && (
-        <span className="sp-packet__tab" aria-hidden="true">
+        <span className="sp-packet__tab">
           <Icon name={shelf.glyph} />
           {SHOWCASE_GROUPS.find((group) => group.category === game.category)?.title}
         </span>
@@ -88,10 +84,8 @@ export function Packet({ game, order, size = 'rack', shelfTab = false }: PacketP
       <span className="sp-packet__window">
         <PacketArt gameId={game.id} />
       </span>
-      <span className="sp-packet__title" id={titleId}>
-        {game.title}
-      </span>
-      <span className="sp-packet__hook" id={hookId}>
+      <span className="sp-packet__title">{game.title}</span>{' '}
+      <span className="sp-packet__hook">
         {game.hook}
       </span>
     </NextLink>

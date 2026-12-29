@@ -895,12 +895,11 @@ export default function TheUnrusher() {
                 type="button"
                 onClick={() => startTask(task)}
                 className={styles.card}
-                aria-label={`${task.title}: ${task.description} ${task.durationLabel}.${isCompleted ? ' Savored today.' : ''}`}
               >
                 <MomentIcon id={task.id} className="size-10 shrink-0" />
                 <span className="grid gap-1">
-                  <span className="text-body font-bold">{task.title}</span>
-                  <span className="text-small text-ink-soft">{task.description}</span>
+                  <span className="text-body font-bold">{task.title}</span>{' '}
+                  <span className="text-small text-ink-soft">{task.description}</span>{' '}
                   <span className="text-meta text-ink-soft">
                     {task.durationLabel}
                     {isCompleted && (

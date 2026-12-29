@@ -86,7 +86,7 @@ async function turnSoundOn(page: Page) {
   await setAmbientSound(page, true)
 }
 
-const taskButton = (page: Page, title: string) => page.getByRole('button', { name: new RegExp(`^${title}:`) })
+const taskButton = (page: Page, title: string) => page.getByRole('button', { name: new RegExp(`^${title} `) })
 // The moment's progress is a ring with no numbers; its data-progress lets the suite check it exactly
 const ring = (page: Page) => page.getByTestId('moment-bloom')
 const todayStrip = (page: Page) => page.getByRole('list', { name: 'Moments from today' })
@@ -114,7 +114,7 @@ test.describe('The Patient One', () => {
       await expect(page.getByRole('heading', { name: REWARD_HEADING })).toBeFocused()
       await expect(page.getByText(moment.reflection)).toBeVisible()
       await page.getByRole('button', { name: 'Continue slowing down' }).click()
-      await expect(taskButton(page, moment.title)).toHaveAccessibleName(/Savored today\.$/)
+      await expect(taskButton(page, moment.title)).toHaveAccessibleName(/savored today$/)
       await expect(todayStrip(page).getByRole('listitem')).toHaveCount(index + 1)
       await expect(todayStrip(page).getByRole('listitem').first()).toContainText(moment.title)
     }
@@ -137,10 +137,10 @@ test.describe('The Patient One', () => {
     await expect(reward).not.toContainText(/[“”]/)
   })
 
-  test('card labels read cleanly, with one full stop between parts', async ({ page }) => {
+  test('a card is named by the words on it, in order', async ({ page }) => {
     await openGame(page)
     for (const moment of MOMENTS) {
-      await expect(taskButton(page, moment.title)).toHaveAccessibleName(`${moment.title}: ${moment.description} ${moment.label}.`)
+      await expect(taskButton(page, moment.title)).toHaveAccessibleName(`${moment.title} ${moment.description} ${moment.label}`)
     }
   })
 
@@ -343,7 +343,7 @@ test.describe('The Patient One', () => {
 
     await expect(page.getByRole('heading', { name: MENU_HEADING })).toBeFocused()
     await expect(page.getByText(STRIP_NOTE)).toHaveCount(0)
-    await expect(taskButton(page, 'Look at One Thing')).not.toHaveAccessibleName(/Savored/)
+    await expect(taskButton(page, 'Look at One Thing')).not.toHaveAccessibleName(/savored/i)
 
     // Starting again begins from the full time.
     await taskButton(page, 'Look at One Thing').click()
@@ -404,12 +404,12 @@ test.describe('The Patient One', () => {
     await page.reload()
     await expect(todayStrip(page).getByRole('listitem')).toHaveCount(1)
     await expect(todayStrip(page)).toContainText('Notice This Moment')
-    await expect(taskButton(page, 'Notice This Moment')).toHaveAccessibleName(/Savored today\.$/)
+    await expect(taskButton(page, 'Notice This Moment')).toHaveAccessibleName(/savored today$/)
 
     await page.clock.setFixedTime(new Date('2026-11-22T09:00:00'))
     await page.reload()
     await expect(page.getByRole('heading', { name: MENU_HEADING })).toBeVisible()
-    await expect(taskButton(page, 'Notice This Moment')).not.toHaveAccessibleName(/Savored/)
+    await expect(taskButton(page, 'Notice This Moment')).not.toHaveAccessibleName(/savored/i)
     await expect(page.getByText(STRIP_NOTE)).toHaveCount(0)
   })
 

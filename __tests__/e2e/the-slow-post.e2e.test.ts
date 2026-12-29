@@ -88,7 +88,7 @@ const shelfHeading = (page: Page) => page.getByRole('heading', { name: 'Kept for
 const closedHeading = (page: Page) => page.getByRole('heading', { name: 'Closed.' })
 
 async function answerReady(page: Page, answer: string) {
-  await page.getByRole('button', { name: /Ready to open/ }).click()
+  await page.getByRole('button', { name: /^Ready sealed/ }).click()
   await page.getByRole('button', { name: 'Open it' }).click()
   await page.getByRole('radio', { name: answer, exact: true }).locator('..').click()
   await page.getByRole('button', { name: 'Close the capsule' }).click()
@@ -160,7 +160,7 @@ test.describe('The Keeper', () => {
     expect(saved).toMatchObject({ worry: WORRY, horizon: 'month', opensOn: '2026-12-21', opening: null })
     await page.getByRole('button', { name: 'Done' }).click()
     await expect(shelfHeading(page)).toBeFocused()
-    const jar = page.getByRole('button', { name: 'Opens Monday, December 21, sealed Saturday, November 21' })
+    const jar = page.getByRole('button', { name: 'Opens Dec 21 sealed Nov 21', exact: true })
     await expect(jar).toBeVisible()
     await expect(jar).toContainText('Opens Dec 21')
     await expect(jar).toContainText('sealed Nov 21')
@@ -273,10 +273,10 @@ test.describe('The Keeper', () => {
     ])
     const jars = page.getByRole('list', { name: 'Sealed capsules' }).getByRole('button')
     await expect(jars).toHaveCount(3)
-    const names = await jars.evaluateAll((buttons) => buttons.map((b) => b.getAttribute('aria-label')))
-    expect(new Set(names).size).toBe(3)
-    expect(names).toEqual(expect.arrayContaining([expect.stringMatching(/, the first that day$/), expect.stringMatching(/, the second that day$/), expect.stringMatching(/, the third that day$/)]))
-    for (const name of names) expect(name).not.toMatch(/Worry number/)
+    for (const place of ['first', 'second', 'third']) {
+      await expect(page.getByRole('button', { name: new RegExp(`^Ready sealed \\w+ \\d+ ${place} that day$`) })).toHaveCount(1)
+    }
+    await expect(page.getByRole('button', { name: /Worry number/ })).toHaveCount(0)
     // And by eye: each jar shows its place in the day, never its words
     const shown = await jars.evaluateAll((buttons) => buttons.map((b) => (b as HTMLElement).innerText.replace(/\s+/g, ' ')))
     expect(shown).toEqual(expect.arrayContaining([expect.stringMatching(/first that day/), expect.stringMatching(/second that day/), expect.stringMatching(/third that day/)]))
@@ -338,7 +338,7 @@ test.describe('The Keeper', () => {
     await sealWorry(page)
     await returnOn(page, T0 + 3 * DAY)
     await expect(page.getByText('Nothing to open today. Everything here is resting.')).toBeVisible()
-    await page.getByRole('button', { name: /Opens Saturday, November 28/ }).click()
+    await page.getByRole('button', { name: /^Opens Nov 28 sealed/ }).click()
     await expect(page.getByRole('heading', { name: 'Still resting' })).toBeFocused()
     await expect(page.getByText('Nothing to do until then.')).toBeVisible()
     await expect(page.getByText(WORRY)).toHaveCount(0)
@@ -352,7 +352,7 @@ test.describe('The Keeper', () => {
     // Two days before the seal; a jump across New Year trips the site footer's year, which is not this game's.
     await returnOn(page, T0 - 2 * DAY)
     await expect(shelfHeading(page)).toBeVisible()
-    await expect(page.getByRole('button', { name: /Opens Saturday, November 28/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Opens Nov 28 sealed/ })).toBeVisible()
     expect(errors).toEqual([])
   })
 
@@ -364,7 +364,7 @@ test.describe('The Keeper', () => {
       await returnOn(page, new Date('2026-11-28T00:05:00').getTime())
 
       await expect(page.getByText('One capsule is ready to open, whenever you like.')).toBeVisible()
-      await page.getByRole('button', { name: /Ready to open/ }).click()
+      await page.getByRole('button', { name: /^Ready sealed/ }).click()
       await expect(page.getByRole('heading', { name: 'This one is ready' })).toBeFocused()
       await page.getByRole('button', { name: 'Open it' }).click()
       await expect(page.getByRole('heading', { name: 'On Saturday, November 21, you wrote:' })).toBeFocused()
@@ -406,7 +406,7 @@ test.describe('The Keeper', () => {
     await sealWorry(page)
     const lookedIn = new Date('2026-11-28T09:00:00').getTime()
     await returnOn(page, lookedIn)
-    await page.getByRole('button', { name: /Ready to open/ }).click()
+    await page.getByRole('button', { name: /^Ready sealed/ }).click()
     await page.getByRole('button', { name: 'Open it' }).click()
 
     await page.getByRole('radio', { name: 'Too soon to tell', exact: true }).locator('..').click()
@@ -423,7 +423,7 @@ test.describe('The Keeper', () => {
     expect(saved.lookedIn).toHaveLength(1)
     expect(localKey(Date.parse(saved.lookedIn![0]))).toBe('2026-11-28')
 
-    await page.getByRole('button', { name: /Opens Monday, December 28/ }).click()
+    await page.getByRole('button', { name: /^Opens Dec 28 sealed/ }).click()
     await expect(page.getByRole('heading', { name: 'Still resting' })).toBeFocused()
     await expect(page.getByText('You looked in on Saturday, November 28, and it was too soon to tell, so it has more time.')).toBeVisible()
     expect(errors).toEqual([])
@@ -607,7 +607,7 @@ test.describe('The Keeper', () => {
     await page.getByLabel('Your worry').fill('')
     await sealWorry(page)
     await returnOn(page, T0 + 8 * DAY)
-    await page.getByRole('button', { name: /Ready to open/ }).click()
+    await page.getByRole('button', { name: /^Ready sealed/ }).click()
     await page.getByRole('button', { name: 'Open it' }).click()
     await page.getByRole('radio', { name: 'It didn’t happen', exact: true }).locator('..').click()
     await page.getByRole('button', { name: 'Close the capsule' }).click()
@@ -623,7 +623,7 @@ test.describe('The Keeper', () => {
     await expect(page.getByText(markup, { exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Seal it' }).click()
     await returnOn(page, T0 + 7 * DAY)
-    await page.getByRole('button', { name: /Ready to open/ }).click()
+    await page.getByRole('button', { name: /^Ready sealed/ }).click()
     await page.getByRole('button', { name: 'Open it' }).click()
     await expect(page.getByText(markup, { exact: true })).toBeAttached()
     await expect(page.locator('b', { hasText: 'bold' })).toHaveCount(0)
@@ -650,7 +650,7 @@ test.describe('The Keeper', () => {
     await page.getByRole('button', { name: 'Done' }).click()
     await page.getByRole('button', { name: '+1 week' }).click()
     await expect(page.getByTestId('dev-today')).toContainText('7 days ahead')
-    await expect(page.getByRole('button', { name: /Ready to open/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Ready sealed/ })).toBeVisible()
     await page.getByRole('button', { name: 'Back to today' }).click()
     await expect(page.getByRole('button', { name: /^Opens / })).toBeVisible()
   })
@@ -674,7 +674,7 @@ test.describe('The Keeper', () => {
     await expect(page.getByRole('heading', { name: 'Sealed.' })).toBeFocused()
 
     await returnOn(page, T0 + 31 * DAY)
-    await page.getByRole('button', { name: /Ready to open/ }).focus()
+    await page.getByRole('button', { name: /^Ready sealed/ }).focus()
     await page.keyboard.press('Enter')
     await page.keyboard.press('Tab')
     await page.keyboard.press('Tab')
@@ -712,7 +712,7 @@ test.describe('The Keeper', () => {
       await expect(shelfHeading(page)).toBeVisible()
       expect(await runAxe(page)).toEqual([])
 
-      await page.getByRole('button', { name: /Ready to open/ }).click()
+      await page.getByRole('button', { name: /^Ready sealed/ }).click()
       await page.getByRole('button', { name: 'Open it' }).click()
       await page.getByRole('radio', { name: 'Partly happened', exact: true }).locator('..').click()
       // Let the opening scene finish so contrast is measured on the settled page.
@@ -744,7 +744,7 @@ test.describe('The Keeper with reduced motion on a phone', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 
     await returnOn(page, T0 + 7 * DAY)
-    await page.getByRole('button', { name: /Ready to open/ }).tap()
+    await page.getByRole('button', { name: /^Ready sealed/ }).tap()
     await page.getByRole('button', { name: 'Open it' }).tap()
     await expect(page.getByText(WORRY)).toBeVisible()
     expect(await page.getByText(WORRY).evaluate((el) => getComputedStyle(el.closest('figure')!.parentElement!).opacity)).toBe('1')

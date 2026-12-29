@@ -82,7 +82,7 @@ test('the rack shows every game on its shelf, with today’s packet as the one g
     const shelf = rack.getByRole('region', { name: group.title })
     await expect(shelf.getByRole('heading', { level: 2, name: group.title })).toBeVisible()
     for (const game of group.games) {
-      await expect(shelf.getByRole('link', { name: game.title, exact: true })).toHaveAttribute('href', `/games/${game.slug}`)
+      await expect(shelf.getByRole('link', { name: `${game.title} ${game.hook}`, exact: true })).toHaveAttribute('href', `/games/${game.slug}`)
     }
   }
   const go = page.locator('main [data-go]')
@@ -112,7 +112,7 @@ test('the dial turns the page Quiet, Gentle or Lively, by keyboard, and keeps it
 test('nothing moves on arrival, and Quiet has no motion at all', async ({ page }) => {
   await open(page, '/press/home', 'quiet')
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0)
-  await page.getByRole('link', { name: SHOWCASE_GAMES[0].title, exact: true }).hover()
+  await page.getByRole('link', { name: `${SHOWCASE_GAMES[0].title} ${SHOWCASE_GAMES[0].hook}`, exact: true }).hover()
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0)
 })
 

@@ -22,7 +22,9 @@ function HelplineRow({ line }: { line: Helpline }) {
     >
       <Icon name={line.external ? 'globe' : 'phone'} className="sp-care__mark" />
       <span className="sp-care__words">
-        {line.action} <strong className="sp-care__number">{line.label}</strong>
+        {/* One text node: a space alone between two is left out of the name, read as "text988" */}
+        {`${line.action} `}
+        <strong className="sp-care__number">{line.label}</strong>
         {line.region && ` (${line.region})`}
         {line.external && <span className="sr-only"> (opens in a new tab)</span>}
       </span>

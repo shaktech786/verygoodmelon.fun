@@ -994,7 +994,6 @@ export function BattleScreen({ run }: { run: RunState }) {
                 wakeTones()
                 act((r) => battleAction(r, endTurn))
               }}
-              aria-label={`End turn: ${action}.${danger ? ` ${danger.line}` : ''}`}
               className={`${danger?.certain ? 'sp-stamp tp-danger' : 'sp-go'} max-sm:flex-col! max-sm:justify-center max-sm:gap-0! max-sm:leading-tight`}
               data-go={danger?.certain ? undefined : ''}
               data-testid="end-turn"
@@ -1007,6 +1006,7 @@ export function BattleScreen({ run }: { run: RunState }) {
                 {action}
                 {danger && <strong className="font-semibold"> · {danger.short}</strong>}
               </span>
+              {danger && <span className="sr-only">{danger.line}</span>}
             </button>
           </div>
         </div>

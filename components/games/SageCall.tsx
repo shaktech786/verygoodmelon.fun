@@ -854,7 +854,7 @@ export default function SageCall({ firstThinker }: { firstThinker: Thinker }) {
             type="button"
             onClick={toggleVoiceInput}
             disabled={isLoading || isSpeaking}
-            aria-label={isListening ? 'Stop listening' : 'Start voice input'}
+            aria-label={isListening ? 'Stop listening' : 'Speak your message'}
             className={styles.callButton}
           >
             <span className={cn(styles.circle, callCircle, isListening && styles.on)}>
@@ -866,7 +866,6 @@ export default function SageCall({ firstThinker }: { firstThinker: Thinker }) {
           <button
             type="button"
             onClick={toggleAudio}
-            aria-label={audioEnabled ? 'Turn off thinker voice' : 'Turn on thinker voice'}
             aria-pressed={audioEnabled}
             className={styles.callButton}
           >
@@ -879,13 +878,12 @@ export default function SageCall({ firstThinker }: { firstThinker: Thinker }) {
           <button
             type="button"
             onClick={toggleVideo}
-            aria-label={videoEnabled ? 'Hide portrait' : 'Show portrait'}
             className={styles.callButton}
           >
             <span className={cn(styles.circle, callCircle)}>
               {videoEnabled ? <Icon name="camera" size={24} /> : <Icon name="camera-off" size={24} />}
             </span>
-            <span>{videoEnabled ? 'Portrait' : 'Portrait off'}</span>
+            <span>Portrait{videoEnabled ? <span className="sr-only"> on</span> : ' off'}</span>
           </button>
 
           <div ref={menuWrapRef} className="relative" onKeyDown={handleMenuKeyDown} onBlur={handleMenuBlur}>
