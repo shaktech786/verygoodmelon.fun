@@ -31,7 +31,9 @@
     "check:design": "node scripts/check-design.mjs",
     "check:red": "npm run -s check:design",
     "check:classes": "node scripts/check-classes.mjs",
-    "build:tokens": "node --no-warnings scripts/build-tokens.mjs"
+    "build:tokens": "node --no-warnings scripts/build-tokens.mjs",
+    "verify:push": "npm run typecheck && npm run lint",
+    "verify": "npm run verify:push && npm run check:design && vitest run && npm run build && npm run check:classes"
   },
   "lint-staged": {
     "*.{ts,tsx}": [

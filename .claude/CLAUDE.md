@@ -1,5 +1,7 @@
 # VeryGoodMelon.Fun - Project Memory for Claude Code
 
+@../AGENTS.md
+
 **⚡ Quick Start:** Read `CONTEXT_QUICK.md` first (token-optimized)
 **📚 Full Context:** See `/docs` directory if needed
 
@@ -261,9 +263,7 @@ import { Stamp } from '@/components/seedpress/Stamp'
 
 ## Build & Verification
 
-- Always ensure strict TypeScript compilation passes after changes: `npm run typecheck`
 - When fixing build or lint errors, research the correct approach first. Implement in one pass — do not use trial-and-error with multiple config tweaks.
-- Run `npm run qa` (typecheck + lint + build + e2e) before considering work complete.
 - Use `/preflight` skill for full pre-launch readiness sweeps.
 
 ---
@@ -271,14 +271,12 @@ import { Stamp } from '@/components/seedpress/Stamp'
 ## Development Workflow
 
 ### Before Committing
-1. Run TypeScript check: `npm run type-check` (if available)
-2. Run build: `npm run build`
-3. Test accessibility:
+1. Test accessibility:
    - Keyboard navigation
    - Screen reader
    - Reduced motion
-4. Test on mobile device
-5. Check Lighthouse score
+2. Test on mobile device
+3. Check Lighthouse score
 
 ### Git Workflow
 - Branch: `main` (not master)

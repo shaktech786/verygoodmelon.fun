@@ -49,6 +49,7 @@ next-env.d.ts
 avatar-generation.log
 mcp-servers/flux-pro/node_modules
 *.md
+!AGENTS.md
 .playwright-mcp/
 
 # temporary files (face images, etc.)
