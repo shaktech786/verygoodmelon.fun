@@ -3,8 +3,13 @@ import {
   MAX_TTS_TEXT_LENGTH,
   TTS_DAILY_CHARACTER_BUDGET,
   TTS_PER_CLIENT,
-  createDailyBudget,
 } from '@/lib/games/timeless-minds/tts-guard'
+
+const rpc = vi.fn()
+
+vi.mock('@supabase/supabase-js', () => ({
+  createClient: () => ({ rpc: (...args: unknown[]) => ({ abortSignal: () => rpc(...args) }) }),
+}))
 
 const elevenLabs = vi.fn()
 let nextAddress = 0
@@ -100,25 +105,56 @@ describe('POST /api/timeless-minds/tts', () => {
     expect((await overBudget.json()).fallback).toBe(true)
     expect(elevenLabs).toHaveBeenCalledTimes(affordable)
   })
-})
 
-describe('createDailyBudget', () => {
-  const noon = Date.parse('2026-12-07T12:00:00Z')
+  describe('with the shared store', () => {
+    beforeEach(() => {
+      process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://db.example.test'
+      process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-key'
+      rpc.mockReset()
+    })
 
-  it('refuses a spend that would not fit and takes nothing for it', () => {
-    const spend = createDailyBudget(100)
+    afterEach(() => {
+      delete process.env.NEXT_PUBLIC_SUPABASE_URL
+      delete process.env.SUPABASE_SERVICE_ROLE_KEY
+    })
 
-    expect(spend(60, noon)).toBe(true)
-    expect(spend(60, noon)).toBe(false)
-    expect(spend(40, noon)).toBe(true)
-    expect(spend(1, noon)).toBe(false)
-  })
+    it('holds two server instances to one daily budget', async () => {
+      let spent = 0
+      rpc.mockImplementation(async (_name: string, { p_cost, p_max }: { p_cost: number[]; p_max: number[] }) => {
+        const granted = spent + p_cost[0] <= p_max[0]
+        if (granted) spent += p_cost[0]
+        return { data: granted, error: null }
+      })
+      const instances = [await loadRoute(), await loadRoute()]
+      const text = 'a'.repeat(MAX_TTS_TEXT_LENGTH)
+      const affordable = Math.floor(TTS_DAILY_CHARACTER_BUDGET / MAX_TTS_TEXT_LENGTH)
 
-  it('starts again on the next UTC day', () => {
-    const spend = createDailyBudget(100)
+      for (let i = 0; i < affordable; i++) {
+        expect((await instances[i % 2]({ text, thinkerId: 'socrates' }, `10.1.0.${i}`)).status).toBe(200)
+      }
+      for (const speak of instances) {
+        const overBudget = await speak({ text, thinkerId: 'socrates' }, '10.9.9.9')
+        expect(overBudget.status).toBe(503)
+        expect((await overBudget.json()).fallback).toBe(true)
+      }
+      expect(elevenLabs).toHaveBeenCalledTimes(affordable)
+    })
 
-    expect(spend(100, noon)).toBe(true)
-    expect(spend(1, Date.parse('2026-12-07T23:59:59Z'))).toBe(false)
-    expect(spend(100, Date.parse('2026-12-08T00:00:00Z'))).toBe(true)
+    it('is told only how many characters, before any speech is bought', async () => {
+      rpc.mockResolvedValue({ data: true, error: null })
+      const speak = await loadRoute()
+
+      await speak({ text: 'Hello', thinkerId: 'socrates' })
+
+      expect(rpc.mock.calls).toEqual([
+        ['reserve_shared_limits', {
+          p_buckets: ['speech-characters'],
+          p_window_seconds: [86_400],
+          p_max: [TTS_DAILY_CHARACTER_BUDGET],
+          p_cost: [5],
+        }],
+      ])
+      expect(rpc.mock.invocationCallOrder[0]).toBeLessThan(elevenLabs.mock.invocationCallOrder[0])
+    })
   })
 })

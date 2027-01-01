@@ -1,18 +1,16 @@
 import { NextResponse, type NextRequest } from 'next/server'
+import { reserveSpeech } from '@/lib/ai/budget'
 import { clientAddress, createRateLimiter } from '@/lib/games/community-words/rateLimit'
 import { getElevenLabsVoice } from '@/lib/games/timeless-minds/elevenlabs-voices'
 import {
   MAX_THINKER_ID_LENGTH,
   MAX_TTS_TEXT_LENGTH,
-  TTS_DAILY_CHARACTER_BUDGET,
   TTS_PER_CLIENT,
-  createDailyBudget,
 } from '@/lib/games/timeless-minds/tts-guard'
 
 const ELEVENLABS_API_URL = 'https://api.elevenlabs.io/v1'
 
 const isLimited = createRateLimiter(TTS_PER_CLIENT)
-const spendCharacters = createDailyBudget(TTS_DAILY_CHARACTER_BUDGET)
 
 /**
  * POST /api/timeless-minds/tts
@@ -59,7 +57,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    if (!spendCharacters(text.length)) {
+    if (!(await reserveSpeech(text.length))) {
       console.error('TTS daily character budget reached')
       return NextResponse.json(
         { error: 'Voice unavailable for now', fallback: true },

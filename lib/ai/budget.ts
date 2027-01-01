@@ -7,6 +7,7 @@
  */
 
 import { createClient } from '@supabase/supabase-js'
+import { TTS_DAILY_CHARACTER_BUDGET } from '@/lib/games/timeless-minds/tts-guard'
 import { noteDatabaseUnavailable } from '@/lib/supabase/unavailable'
 
 export type ModelRoute =
@@ -48,7 +49,7 @@ export class ModelBudgetSpent extends Error {
 }
 
 interface Limit {
-  bucket: ModelRoute | 'all-models' | 'feedback-issues'
+  bucket: ModelRoute | 'all-models' | 'feedback-issues' | 'speech-characters'
   windowSeconds: number
   max: number
   cost: number
@@ -110,6 +111,11 @@ export function reserve(route: ModelRoute, calls = 1): Promise<boolean> {
     { bucket: route, windowSeconds: HOUR_SECONDS, max: HOURLY_CALLS_PER_ROUTE, cost: calls },
     { bucket: 'all-models', windowSeconds: DAY_SECONDS, max: DAILY_MODEL_CALLS, cost: calls },
   ])
+}
+
+/** Sets aside characters of bought speech; false when the day's are spent. */
+export function reserveSpeech(characters: number): Promise<boolean> {
+  return take([{ bucket: 'speech-characters', windowSeconds: DAY_SECONDS, max: TTS_DAILY_CHARACTER_BUDGET, cost: characters }])
 }
 
 export function reserveFeedbackIssue(): Promise<boolean> {
